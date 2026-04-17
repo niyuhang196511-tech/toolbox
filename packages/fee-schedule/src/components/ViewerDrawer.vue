@@ -124,7 +124,7 @@ watch(
         ctx.value = null
         error.value = ''
         try {
-            const data = await fetch(`/api/view/${rec.id}`).then((r) =>
+            const data = await fetch(`${import.meta.env.BASE_URL}api/view/${rec.id}`).then((r) =>
                 r.json()
             )
             ctx.value = data

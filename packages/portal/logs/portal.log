@@ -1,0 +1,252 @@
+[INFO] 2026-04-16T09:43:37.650Z [Registry] loaded default tools from E:\workspace\fee-schedule\tools.default.json
+[INFO] 2026-04-16T09:43:37.654Z [Proxy] 医保耗材目录检索 → /tool/fee-schedule → http://localhost:3001
+[INFO] 2026-04-16T09:43:37.669Z 
+🧰 工具箱门户已启动
+[INFO] 2026-04-16T09:43:37.669Z 📡 本机访问: http://localhost:3000
+[INFO] 2026-04-16T09:43:37.670Z 🌐 局域网:   http://192.168.0.7:3000
+[INFO] 2026-04-16T09:43:37.670Z 
+已注册工具: 2 个
+
+[INFO] 2026-04-16T09:43:48.956Z [Registry] loaded default tools from E:\workspace\fee-schedule\tools.default.json
+[INFO] 2026-04-16T09:43:50.778Z [Registry] loaded default tools from E:\workspace\fee-schedule\tools.default.json
+[INFO] 2026-04-16T09:43:59.492Z [Registry] loaded default tools from E:\workspace\fee-schedule\tools.default.json
+[INFO] 2026-04-16T09:44:03.669Z [Registry] loaded default tools from E:\workspace\fee-schedule\tools.default.json
+[INFO] 2026-04-16T09:44:07.127Z [Registry] loaded default tools from E:\workspace\fee-schedule\tools.default.json
+[INFO] 2026-04-16T09:44:08.812Z [Registry] loaded default tools from E:\workspace\fee-schedule\tools.default.json
+[INFO] 2026-04-16T09:44:21.305Z [Registry] loaded default tools from E:\workspace\fee-schedule\tools.default.json
+[INFO] 2026-04-16T09:44:21.308Z [Proxy] 医保耗材目录检索 → /tool/fee-schedule → http://localhost:3001
+[ERROR] 2026-04-16T09:44:21.321Z [Portal] 未捕获异常:
+[INFO] 2026-04-16T09:49:16.745Z [Registry] loaded default tools from E:\workspace\fee-schedule\tools.default.json
+[INFO] 2026-04-16T09:49:16.748Z [Proxy] 医保耗材目录检索 → /tool/fee-schedule → http://localhost:3001
+[INFO] 2026-04-16T09:49:16.765Z 
+🧰 工具箱门户已启动
+[INFO] 2026-04-16T09:49:16.765Z 📡 本机访问: http://localhost:3000
+[INFO] 2026-04-16T09:49:16.766Z 🌐 局域网:   http://192.168.0.7:3000
+[INFO] 2026-04-16T09:49:16.766Z 
+已注册工具: 2 个
+
+[INFO] 2026-04-16T09:49:16.814Z [Registry] loaded default tools from E:\workspace\fee-schedule\tools.default.json
+[INFO] 2026-04-16T09:52:46.212Z [Registry] loaded default tools from E:\workspace\fee-schedule\tools.default.json
+[INFO] 2026-04-16T09:52:46.215Z [Proxy] 医保耗材目录检索 → /tool/fee-schedule → http://localhost:3001
+[ERROR] 2026-04-16T09:52:46.227Z [Portal] 未捕获异常:
+[INFO] 2026-04-16T09:54:36.659Z [Registry] loaded default tools from E:\workspace\fee-schedule\tools.default.json
+[INFO] 2026-04-16T09:54:36.663Z [Proxy] 医保耗材目录检索 → /tool/fee-schedule → http://localhost:3001
+[INFO] 2026-04-16T09:54:36.677Z 
+🧰 工具箱门户已启动
+[INFO] 2026-04-16T09:54:36.677Z 📡 本机访问: http://localhost:3000
+[INFO] 2026-04-16T09:54:36.677Z 🌐 局域网:   http://192.168.0.7:3000
+[INFO] 2026-04-16T09:54:36.678Z 
+已注册工具: 2 个
+
+[INFO] 2026-04-16T09:54:41.201Z [Registry] loaded default tools from E:\workspace\fee-schedule\tools.default.json
+[INFO] 2026-04-16T09:54:42.645Z [Registry] loaded default tools from E:\workspace\fee-schedule\tools.default.json
+[INFO] 2026-04-16T09:57:12.289Z [Registry] loaded default tools from E:\workspace\fee-schedule\tools.default.json
+[INFO] 2026-04-16T09:57:12.293Z [Proxy] 医保耗材目录检索 → /tool/fee-schedule → http://localhost:3001
+[INFO] 2026-04-16T09:57:12.307Z 
+🧰 工具箱门户已启动
+[INFO] 2026-04-16T09:57:12.307Z 📡 本机访问: http://localhost:3000
+[INFO] 2026-04-16T09:57:12.308Z 🌐 局域网:   http://192.168.0.7:3000
+[INFO] 2026-04-16T09:57:12.308Z 
+已注册工具: 2 个
+
+[INFO] 2026-04-16T09:58:18.562Z [Registry] loaded default tools from E:\workspace\fee-schedule\tools.default.json
+[INFO] 2026-04-16T10:12:01.584Z [Registry] loaded default tools from E:\workspace\fee-schedule\tools.default.json
+[INFO] 2026-04-16T10:12:01.588Z [Proxy] 医保耗材目录检索 → /tool/fee-schedule → http://localhost:3001
+[INFO] 2026-04-16T10:12:01.604Z 
+🧰 工具箱门户已启动
+[INFO] 2026-04-16T10:12:01.604Z 📡 本机访问: http://localhost:3000
+[INFO] 2026-04-16T10:12:01.605Z 🌐 局域网:   http://192.168.0.7:3000
+[INFO] 2026-04-16T10:12:01.605Z 
+已注册工具: 2 个
+
+[INFO] 2026-04-16T10:13:30.134Z [Registry] loaded default tools from E:\workspace\fee-schedule\tools.default.json
+[INFO] 2026-04-16T10:13:30.137Z [Proxy] 医保耗材目录检索 → /tool/fee-schedule → http://localhost:3001
+[INFO] 2026-04-16T10:13:30.153Z 
+🧰 工具箱门户已启动
+[INFO] 2026-04-16T10:13:30.154Z 📡 本机访问: http://localhost:3000
+[INFO] 2026-04-16T10:13:30.154Z 🌐 局域网:   http://192.168.0.7:3000
+[INFO] 2026-04-16T10:13:30.154Z 
+已注册工具: 2 个
+
+[INFO] 2026-04-16T10:13:34.076Z [Registry] loaded default tools from E:\workspace\fee-schedule\tools.default.json
+[INFO] 2026-04-16T10:13:37.107Z [Registry] loaded default tools from E:\workspace\fee-schedule\tools.default.json
+[INFO] 2026-04-16T10:13:42.015Z [Registry] loaded default tools from E:\workspace\fee-schedule\tools.default.json
+[INFO] 2026-04-16T10:13:43.759Z [Registry] loaded default tools from E:\workspace\fee-schedule\tools.default.json
+[INFO] 2026-04-16T10:13:44.738Z [Registry] loaded default tools from E:\workspace\fee-schedule\tools.default.json
+[INFO] 2026-04-16T10:13:47.811Z [Registry] loaded default tools from E:\workspace\fee-schedule\tools.default.json
+[INFO] 2026-04-16T10:13:49.022Z [Registry] loaded default tools from E:\workspace\fee-schedule\tools.default.json
+[INFO] 2026-04-16T10:13:57.514Z [Registry] loaded default tools from E:\workspace\fee-schedule\tools.default.json
+[INFO] 2026-04-16T10:16:45.190Z [Registry] loaded default tools from E:\workspace\fee-schedule\tools.default.json
+[INFO] 2026-04-16T10:16:45.195Z [Proxy] 医保耗材目录检索 → /tool/fee-schedule → http://localhost:3001
+[ERROR] 2026-04-16T10:16:45.206Z [Portal] 未捕获异常:
+[INFO] 2026-04-16T10:18:39.893Z [Registry] loaded default tools from E:\workspace\fee-schedule\tools.default.json
+[INFO] 2026-04-16T10:18:39.896Z [Proxy] 医保耗材目录检索 → /tool/fee-schedule → http://localhost:3001
+[INFO] 2026-04-16T10:18:39.912Z 
+🧰 工具箱门户已启动
+[INFO] 2026-04-16T10:18:39.912Z 📡 本机访问: http://localhost:3000
+[INFO] 2026-04-16T10:18:39.913Z 🌐 局域网:   http://192.168.0.7:3000
+[INFO] 2026-04-16T10:18:39.913Z 
+已注册工具: 2 个
+
+[INFO] 2026-04-16T10:18:48.059Z [Registry] loaded default tools from E:\workspace\fee-schedule\tools.default.json
+[INFO] 2026-04-16T10:18:49.449Z [Registry] loaded default tools from E:\workspace\fee-schedule\tools.default.json
+[INFO] 2026-04-16T10:18:56.557Z [Registry] loaded default tools from E:\workspace\fee-schedule\tools.default.json
+[INFO] 2026-04-16T10:18:58.061Z [Registry] loaded default tools from E:\workspace\fee-schedule\tools.default.json
+[INFO] 2026-04-16T10:18:58.686Z [Registry] loaded default tools from E:\workspace\fee-schedule\tools.default.json
+[INFO] 2026-04-16T10:19:29.857Z [Registry] loaded default tools from E:\workspace\fee-schedule\tools.default.json
+[INFO] 2026-04-16T10:19:31.387Z [Registry] loaded default tools from E:\workspace\fee-schedule\tools.default.json
+[INFO] 2026-04-16T10:23:24.216Z [Registry] loaded default tools from E:\workspace\fee-schedule\tools.default.json
+[INFO] 2026-04-16T10:23:24.221Z [Proxy] 医保耗材目录检索 → /tool/fee-schedule → http://localhost:3001
+[INFO] 2026-04-16T10:23:24.236Z 
+🧰 工具箱门户已启动
+[INFO] 2026-04-16T10:23:24.236Z 📡 本机访问: http://localhost:3000
+[INFO] 2026-04-16T10:23:24.237Z 🌐 局域网:   http://192.168.0.7:3000
+[INFO] 2026-04-16T10:23:24.237Z 
+已注册工具: 2 个
+
+[INFO] 2026-04-16T10:23:27.283Z [Registry] loaded default tools from E:\workspace\fee-schedule\tools.default.json
+[INFO] 2026-04-16T10:23:29.626Z [Registry] loaded default tools from E:\workspace\fee-schedule\tools.default.json
+[INFO] 2026-04-16T10:24:31.291Z [Registry] loaded default tools from E:\workspace\fee-schedule\tools.default.json
+[INFO] 2026-04-16T10:24:31.295Z [Proxy] 医保耗材目录检索 → /tool/fee-schedule → http://localhost:3001
+[INFO] 2026-04-16T10:24:31.309Z 
+🧰 工具箱门户已启动
+[INFO] 2026-04-16T10:24:31.310Z 📡 本机访问: http://localhost:3000
+[INFO] 2026-04-16T10:24:31.310Z 🌐 局域网:   http://192.168.0.7:3000
+[INFO] 2026-04-16T10:24:31.310Z 
+已注册工具: 2 个
+
+[INFO] 2026-04-16T10:24:33.712Z [Registry] loaded default tools from E:\workspace\fee-schedule\tools.default.json
+[INFO] 2026-04-16T10:24:35.284Z [Registry] loaded default tools from E:\workspace\fee-schedule\tools.default.json
+[INFO] 2026-04-16T10:25:00.430Z [Registry] loaded default tools from E:\workspace\fee-schedule\tools.default.json
+[INFO] 2026-04-16T10:25:00.433Z [Proxy] 医保耗材目录检索 → /tool/fee-schedule → http://localhost:3001
+[INFO] 2026-04-16T10:25:00.449Z 
+🧰 工具箱门户已启动
+[INFO] 2026-04-16T10:25:00.450Z 📡 本机访问: http://localhost:3000
+[INFO] 2026-04-16T10:25:00.450Z 🌐 局域网:   http://192.168.0.7:3000
+[INFO] 2026-04-16T10:25:00.450Z 
+已注册工具: 2 个
+
+[INFO] 2026-04-16T10:25:03.985Z [Registry] loaded default tools from E:\workspace\fee-schedule\tools.default.json
+[INFO] 2026-04-16T10:25:05.553Z [Registry] loaded default tools from E:\workspace\fee-schedule\tools.default.json
+[INFO] 2026-04-16T10:26:28.321Z [Registry] loaded default tools from E:\workspace\fee-schedule\tools.default.json
+[INFO] 2026-04-16T10:26:28.325Z [Proxy] 医保耗材目录检索 → /tool/fee-schedule → http://localhost:3001
+[INFO] 2026-04-16T10:26:28.341Z 
+🧰 工具箱门户已启动
+[INFO] 2026-04-16T10:26:28.341Z 📡 本机访问: http://localhost:3000
+[INFO] 2026-04-16T10:26:28.342Z 🌐 局域网:   http://192.168.0.7:3000
+[INFO] 2026-04-16T10:26:28.342Z 
+已注册工具: 2 个
+
+[INFO] 2026-04-16T10:26:31.706Z [Registry] loaded default tools from E:\workspace\fee-schedule\tools.default.json
+[INFO] 2026-04-16T10:26:32.694Z [Registry] loaded default tools from E:\workspace\fee-schedule\tools.default.json
+[INFO] 2026-04-16T10:26:36.083Z [Registry] loaded default tools from E:\workspace\fee-schedule\tools.default.json
+[INFO] 2026-04-16T10:26:40.038Z [Registry] loaded default tools from E:\workspace\fee-schedule\tools.default.json
+[INFO] 2026-04-16T10:26:41.301Z [Registry] loaded default tools from E:\workspace\fee-schedule\tools.default.json
+[INFO] 2026-04-16T10:26:45.382Z [Registry] loaded default tools from E:\workspace\fee-schedule\tools.default.json
+[INFO] 2026-04-16T10:26:59.232Z [Registry] loaded default tools from E:\workspace\fee-schedule\tools.default.json
+[INFO] 2026-04-16T10:26:59.235Z [Proxy] 医保耗材目录检索 → /tool/fee-schedule → http://localhost:3001
+[INFO] 2026-04-16T10:26:59.250Z 
+🧰 工具箱门户已启动
+[INFO] 2026-04-16T10:26:59.250Z 📡 本机访问: http://localhost:3000
+[INFO] 2026-04-16T10:26:59.251Z 🌐 局域网:   http://192.168.0.7:3000
+[INFO] 2026-04-16T10:26:59.251Z 
+已注册工具: 2 个
+
+[INFO] 2026-04-16T10:27:01.376Z [Registry] loaded default tools from E:\workspace\fee-schedule\tools.default.json
+[INFO] 2026-04-16T10:27:48.121Z [Registry] loaded default tools from E:\workspace\fee-schedule\tools.default.json
+[INFO] 2026-04-16T10:27:48.125Z [Proxy] 医保耗材目录检索 → /tool/fee-schedule → http://localhost:3001
+[INFO] 2026-04-16T10:27:48.139Z 
+🧰 工具箱门户已启动
+[INFO] 2026-04-16T10:27:48.140Z 📡 本机访问: http://localhost:3000
+[INFO] 2026-04-16T10:27:48.140Z 🌐 局域网:   http://192.168.0.7:3000
+[INFO] 2026-04-16T10:27:48.140Z 
+已注册工具: 2 个
+
+[INFO] 2026-04-16T10:27:50.591Z [Registry] loaded default tools from E:\workspace\fee-schedule\tools.default.json
+[INFO] 2026-04-16T10:27:53.052Z [Registry] loaded default tools from E:\workspace\fee-schedule\tools.default.json
+[INFO] 2026-04-16T10:28:02.806Z [Registry] loaded default tools from E:\workspace\fee-schedule\tools.default.json
+[INFO] 2026-04-16T10:34:56.789Z [Registry] loaded default tools from E:\workspace\fee-schedule\tools.default.json
+[INFO] 2026-04-16T10:34:56.792Z [Proxy] 医保耗材目录检索 → /tool/fee-schedule → http://localhost:3001
+[INFO] 2026-04-16T10:34:56.807Z 
+🧰 工具箱门户已启动
+[INFO] 2026-04-16T10:34:56.808Z 📡 本机访问: http://localhost:3000
+[INFO] 2026-04-16T10:34:56.808Z 🌐 局域网:   http://192.168.0.7:3000
+[INFO] 2026-04-16T10:34:56.808Z 
+已注册工具: 2 个
+
+[INFO] 2026-04-16T10:35:02.373Z [Registry] loaded default tools from E:\workspace\fee-schedule\tools.default.json
+[INFO] 2026-04-16T10:35:03.758Z [Registry] loaded default tools from E:\workspace\fee-schedule\tools.default.json
+[INFO] 2026-04-16T10:35:08.481Z [Registry] loaded default tools from E:\workspace\fee-schedule\tools.default.json
+[INFO] 2026-04-16T10:35:09.221Z [Registry] loaded default tools from E:\workspace\fee-schedule\tools.default.json
+[INFO] 2026-04-16T10:35:09.759Z [Registry] loaded default tools from E:\workspace\fee-schedule\tools.default.json
+[INFO] 2026-04-16T10:35:09.940Z [Registry] loaded default tools from E:\workspace\fee-schedule\tools.default.json
+[INFO] 2026-04-16T10:35:10.154Z [Registry] loaded default tools from E:\workspace\fee-schedule\tools.default.json
+[INFO] 2026-04-16T10:35:10.351Z [Registry] loaded default tools from E:\workspace\fee-schedule\tools.default.json
+[INFO] 2026-04-16T10:35:10.804Z [Registry] loaded default tools from E:\workspace\fee-schedule\tools.default.json
+[INFO] 2026-04-16T10:36:24.697Z [Registry] loaded default tools from E:\workspace\fee-schedule\tools.default.json
+[INFO] 2026-04-16T10:36:25.293Z [Registry] loaded default tools from E:\workspace\fee-schedule\tools.default.json
+[INFO] 2026-04-16T10:36:39.225Z [Registry] loaded default tools from E:\workspace\fee-schedule\tools.default.json
+[INFO] 2026-04-16T10:36:39.242Z [Registry] loaded default tools from E:\workspace\fee-schedule\tools.default.json
+[INFO] 2026-04-16T10:36:42.770Z [Registry] loaded default tools from E:\workspace\fee-schedule\tools.default.json
+[INFO] 2026-04-16T10:36:48.344Z [Registry] loaded default tools from E:\workspace\fee-schedule\tools.default.json
+[INFO] 2026-04-16T10:36:50.085Z [Registry] loaded default tools from E:\workspace\fee-schedule\tools.default.json
+[INFO] 2026-04-16T10:37:03.408Z [Registry] loaded default tools from E:\workspace\fee-schedule\tools.default.json
+[INFO] 2026-04-16T10:37:06.040Z [Registry] loaded default tools from E:\workspace\fee-schedule\tools.default.json
+[INFO] 2026-04-16T10:37:45.784Z [Registry] loaded default tools from E:\workspace\fee-schedule\tools.default.json
+[INFO] 2026-04-16T10:37:45.787Z [Proxy] 医保耗材目录检索 → /tool/fee-schedule → http://localhost:3001
+[INFO] 2026-04-16T10:37:45.800Z 
+🧰 工具箱门户已启动
+[INFO] 2026-04-16T10:37:45.801Z 📡 本机访问: http://localhost:3000
+[INFO] 2026-04-16T10:37:45.801Z 🌐 局域网:   http://192.168.0.7:3000
+[INFO] 2026-04-16T10:37:45.801Z 
+已注册工具: 3 个
+
+[INFO] 2026-04-16T10:37:49.506Z [Registry] loaded default tools from E:\workspace\fee-schedule\tools.default.json
+[INFO] 2026-04-16T10:38:05.200Z [Registry] loaded default tools from E:\workspace\fee-schedule\tools.default.json
+[INFO] 2026-04-16T10:38:08.334Z [Registry] loaded default tools from E:\workspace\fee-schedule\tools.default.json
+[INFO] 2026-04-16T10:47:16.033Z [Registry] loaded default tools from E:\workspace\fee-schedule\tools.default.json
+[INFO] 2026-04-16T10:47:16.038Z [Proxy] 医保耗材目录检索 → /tool/fee-schedule → http://localhost:3001
+[INFO] 2026-04-16T10:47:16.052Z 
+🧰 工具箱门户已启动
+[INFO] 2026-04-16T10:47:16.052Z 📡 本机访问: http://localhost:3000
+[INFO] 2026-04-16T10:47:16.053Z 🌐 局域网:   http://192.168.0.7:3000
+[INFO] 2026-04-16T10:47:16.053Z 
+已注册工具: 3 个
+
+[INFO] 2026-04-16T10:47:24.471Z [Registry] loaded default tools from E:\workspace\fee-schedule\tools.default.json
+[INFO] 2026-04-16T10:47:28.076Z [Registry] loaded default tools from E:\workspace\fee-schedule\tools.default.json
+[INFO] 2026-04-16T10:47:36.563Z [Registry] loaded default tools from E:\workspace\fee-schedule\tools.default.json
+[INFO] 2026-04-16T11:12:30.844Z [Registry] loaded default tools from E:\workspace\fee-schedule\tools.default.json
+[INFO] 2026-04-16T11:12:30.848Z [Proxy] 医保耗材目录检索 → /tool/fee-schedule → http://localhost:3001
+[INFO] 2026-04-16T11:12:30.862Z 
+🧰 工具箱门户已启动
+[INFO] 2026-04-16T11:12:30.863Z 📡 本机访问: http://localhost:3000
+[INFO] 2026-04-16T11:12:30.863Z 🌐 局域网:   http://192.168.0.7:3000
+[INFO] 2026-04-16T11:12:30.864Z 
+已注册工具: 3 个
+
+[INFO] 2026-04-16T11:12:35.750Z [Registry] loaded default tools from E:\workspace\fee-schedule\tools.default.json
+[INFO] 2026-04-16T11:12:51.523Z [Registry] loaded default tools from E:\workspace\fee-schedule\tools.default.json
+[INFO] 2026-04-16T11:12:53.228Z [Registry] loaded default tools from E:\workspace\fee-schedule\tools.default.json
+[INFO] 2026-04-16T11:12:53.858Z [Registry] loaded default tools from E:\workspace\fee-schedule\tools.default.json
+[INFO] 2026-04-16T11:12:54.258Z [Registry] loaded default tools from E:\workspace\fee-schedule\tools.default.json
+[INFO] 2026-04-16T11:13:17.790Z [Registry] loaded default tools from E:\workspace\fee-schedule\tools.default.json
+[INFO] 2026-04-16T11:13:19.187Z [Registry] loaded default tools from E:\workspace\fee-schedule\tools.default.json
+[INFO] 2026-04-16T11:13:30.632Z [Registry] loaded default tools from E:\workspace\fee-schedule\tools.default.json
+[INFO] 2026-04-16T11:13:32.757Z [Registry] loaded default tools from E:\workspace\fee-schedule\tools.default.json
+[INFO] 2026-04-16T11:13:34.817Z [Registry] loaded default tools from E:\workspace\fee-schedule\tools.default.json
+[INFO] 2026-04-16T11:13:38.588Z [Registry] loaded default tools from E:\workspace\fee-schedule\tools.default.json
+[INFO] 2026-04-16T11:17:04.742Z [Registry] loaded default tools from E:\workspace\fee-schedule\tools.default.json
+[INFO] 2026-04-16T11:17:04.746Z [Proxy] 医保耗材目录检索 → /tool/fee-schedule → http://localhost:3001
+[INFO] 2026-04-16T11:17:04.762Z 
+🧰 工具箱门户已启动
+[INFO] 2026-04-16T11:17:04.762Z 📡 本机访问: http://localhost:3000
+[INFO] 2026-04-16T11:17:04.763Z 🌐 局域网:   http://192.168.0.7:3000
+[INFO] 2026-04-16T11:17:04.763Z 
+已注册工具: 3 个
+
+[INFO] 2026-04-16T11:17:09.041Z [Registry] loaded default tools from E:\workspace\fee-schedule\tools.default.json
+[INFO] 2026-04-16T11:17:10.146Z [Registry] loaded default tools from E:\workspace\fee-schedule\tools.default.json
+[INFO] 2026-04-17T01:15:28.899Z [Registry] loaded default tools from E:\workspace\fee-schedule\tools.default.json
+[INFO] 2026-04-17T01:15:33.965Z [Registry] loaded default tools from E:\workspace\fee-schedule\tools.default.json
+[INFO] 2026-04-17T01:15:45.400Z [Registry] loaded default tools from E:\workspace\fee-schedule\tools.default.json

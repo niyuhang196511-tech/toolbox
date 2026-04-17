@@ -28,7 +28,7 @@ const viewerRecord = ref<Consumable | null>(null);
 /* ── Stats ── */
 async function loadStats() {
   try {
-    const r = await fetch('/api/stats').then(r => r.json());
+    const r = await fetch(`${import.meta.env.BASE_URL}api/stats`).then(r => r.json());
     stats.total = r.total || 0;
     stats.provinces = r.provinces || [];
   } catch { /* silent */ }
@@ -50,7 +50,7 @@ async function fetchSearch({ pg = 1, prov = activeTab.value } = {}) {
     const provinceParam = sp || prov || '';
     if (provinceParam) params.set('province', provinceParam);
 
-    const data = await fetch(`/api/search?${params}`).then(r => r.json());
+    const data = await fetch(`${import.meta.env.BASE_URL}api/search?${params}`).then(r => r.json());
     if (data.error && !data.results?.length) {
       error.value = data.error;
     } else {

@@ -1,4 +1,6 @@
 node_modules/
 dist/
+dist-server/
 data/*.db
 .env
+pnpm-lock.yaml

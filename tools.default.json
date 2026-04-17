@@ -1,0 +1,17 @@
+[
+    {
+        "id": "fee-schedule",
+        "name": "医保耗材目录检索",
+        "description": "全国各省医保可单独收费耗材目录的智能检索与可视化系统，支持按省份、品类、编码等维度检索。",
+        "icon": "🏥",
+        "category": "医疗数据",
+        "type": "builtin",
+        "config": {
+            "port": 3001,
+            "devPort": 5174
+        },
+        "roles": ["user", "admin"],
+        "enabled": true,
+        "order": 1
+    }
+]

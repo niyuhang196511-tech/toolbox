@@ -1,0 +1,9 @@
+[INFO] 2026-04-16T09:27:33.795Z [Registry] loaded default tools from E:\workspace\fee-schedule\tools.default.json
+[INFO] 2026-04-16T09:27:33.800Z [Proxy] 医保耗材目录检索 → /tool/fee-schedule → http://localhost:3001
+[INFO] 2026-04-16T09:27:33.815Z 
+🧰 工具箱门户已启动
+[INFO] 2026-04-16T09:27:33.815Z 📡 本机访问: http://localhost:3000
+[INFO] 2026-04-16T09:27:33.816Z 🌐 局域网:   http://192.168.0.7:3000
+[INFO] 2026-04-16T09:27:33.816Z 
+已注册工具: 2 个
+
