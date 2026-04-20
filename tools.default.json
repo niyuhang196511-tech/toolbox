@@ -13,5 +13,20 @@
         "roles": ["user", "admin"],
         "enabled": true,
         "order": 1
+    },
+    {
+        "id": "company-credit",
+        "name": "企业信用智能查询",
+        "description": "通过统一社会信用代码查询企业详情、风险事件及 AI 合作评估，支持导出 PDF 报告。",
+        "icon": "🏢",
+        "category": "企业服务",
+        "type": "builtin",
+        "config": {
+            "port": 3002,
+            "devPort": 5175
+        },
+        "roles": ["user", "admin"],
+        "enabled": true,
+        "order": 2
     }
 ]

@@ -1,0 +1,16 @@
+{
+    "compilerOptions": {
+        "target": "ESNext",
+        "module": "ESNext",
+        "moduleResolution": "bundler",
+        "strict": true,
+        "esModuleInterop": true,
+        "skipLibCheck": true,
+        "outDir": "dist",
+        "rootDir": ".",
+        "baseUrl": ".",
+        "lib": ["ESNext", "DOM"]
+    },
+    "include": ["src", "server"],
+    "exclude": ["node_modules", "dist"]
+}

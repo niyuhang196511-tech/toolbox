@@ -1,0 +1,145 @@
+[0420/171926.188:WARNING:content\browser\btm\btm_database.cc:128] Failed to initialize the DIPS SQLite database.
+[0420/171926.205:ERROR:net\disk_cache\cache_util_win.cc:25] Unable to move the cache: 拒绝访问。 (0x5)
+[0420/171926.205:ERROR:net\disk_cache\cache_util_win.cc:25] Unable to move the cache: 拒绝访问。 (0x5)
+[0420/171926.206:ERROR:net\disk_cache\disk_cache.cc:284] Unable to create cache
+[0420/171926.206:ERROR:gpu\ipc\host\gpu_disk_cache.cc:737] Gpu Cache Creation failed: -2
+[0420/171926.206:ERROR:net\disk_cache\disk_cache.cc:284] Unable to create cache
+[0420/171926.206:ERROR:gpu\ipc\host\gpu_disk_cache.cc:737] Gpu Cache Creation failed: -2
+[0420/171926.206:ERROR:net\disk_cache\cache_util_win.cc:25] Unable to move the cache: 拒绝访问。 (0x5)
+[0420/171926.206:ERROR:net\disk_cache\disk_cache.cc:284] Unable to create cache
+[0420/171926.206:ERROR:gpu\ipc\host\gpu_disk_cache.cc:737] Gpu Cache Creation failed: -2
+[0420/171926.374:INFO:CONSOLE:2] "Uncaught ReferenceError: __name is not defined", source:  (2)
+[0420/171926.413:INFO:CONSOLE:2] "Uncaught ReferenceError: __name is not defined", source:  (2)
+[0420/171926.510:INFO:CONSOLE:2] "Uncaught ReferenceError: __name is not defined", source:  (2)
+[0420/171927.045:INFO:CONSOLE:2037] "无畏是青春的态度，热AI是时代的脉搏。
+各位新同学正以无畏的姿态奔赴通用人工智能的星辰大海！
+作为引领AI时代浪潮的主力军，广阔舞台，待你大展身手。
+乘风破浪，勇往直前，未来百度将与你一起，创造无限可能！
+", source: https://pss.bdstatic.com/r/www/cache/static/protocol/https/global/js/all_async_search_42879a4.js (2037)
+[0420/171927.045:INFO:CONSOLE:2037] "%c百度2026校园招聘简历投递：https://talent.baidu.com/jobs/list color:red", source: https://pss.bdstatic.com/r/www/cache/static/protocol/https/global/js/all_async_search_42879a4.js (2037)
+[0420/171928.044:INFO:CONSOLE:2] "Uncaught ReferenceError: __name is not defined", source:  (2)
+[0420/171928.212:WARNING:components\leveldb_proto\internal\leveldb_database.cc:124] Unable to open E:\workspace\toolbox\packages\company-credit\data\browser-profile\Default\shared_proto_db\metadata: IO error: E:\workspace\toolbox\packages\company-credit\data\browser-profile\Default\shared_proto_db\metadata/LOCK: Access denied. (ChromeMethodBFE: 15::LockFile::5)
+[0420/171928.318:INFO:CONSOLE:0] "[.WebGL-0x80400175400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels", source: https://wappass.baidu.com/static/captcha/tuxing_v2.html?ak=uvErNgFVAw2s19CYSdl6FLj1U3ACoUjB&backurl=http%3A%2F%2Faiqicha.baidu.com%2Fs%3Fq%3D913701003534974709%26p_type%3D2&timestamp=1776676766&signature=e72e2952846395c13faea403221842c3 (0)
+[0420/171930.231:WARNING:components\leveldb_proto\internal\leveldb_database.cc:124] Unable to open E:\workspace\toolbox\packages\company-credit\data\browser-profile\Default\shared_proto_db\metadata: IO error: E:\workspace\toolbox\packages\company-credit\data\browser-profile\Default\shared_proto_db\metadata/LOCK: Access denied. (ChromeMethodBFE: 15::LockFile::5)
+[0420/171932.242:WARNING:components\leveldb_proto\internal\leveldb_database.cc:124] Unable to open E:\workspace\toolbox\packages\company-credit\data\browser-profile\Default\shared_proto_db\metadata: IO error: E:\workspace\toolbox\packages\company-credit\data\browser-profile\Default\shared_proto_db\metadata/LOCK: Access denied. (ChromeMethodBFE: 15::LockFile::5)
+[0420/171934.254:WARNING:components\leveldb_proto\internal\leveldb_database.cc:124] Unable to open E:\workspace\toolbox\packages\company-credit\data\browser-profile\Default\shared_proto_db\metadata: IO error: E:\workspace\toolbox\packages\company-credit\data\browser-profile\Default\shared_proto_db\metadata/LOCK: Access denied. (ChromeMethodBFE: 15::LockFile::5)
+[0420/171944.092:INFO:CONSOLE:2] "Uncaught ReferenceError: __name is not defined", source:  (2)
+[0420/171944.193:INFO:CONSOLE:2] "Uncaught ReferenceError: __name is not defined", source:  (2)
+[0420/171944.748:INFO:CONSOLE:2037] "无畏是青春的态度，热AI是时代的脉搏。
+各位新同学正以无畏的姿态奔赴通用人工智能的星辰大海！
+作为引领AI时代浪潮的主力军，广阔舞台，待你大展身手。
+乘风破浪，勇往直前，未来百度将与你一起，创造无限可能！
+", source: https://pss.bdstatic.com/r/www/cache/static/protocol/https/global/js/all_async_search_42879a4.js (2037)
+[0420/171944.749:INFO:CONSOLE:2037] "%c百度2026校园招聘简历投递：https://talent.baidu.com/jobs/list color:red", source: https://pss.bdstatic.com/r/www/cache/static/protocol/https/global/js/all_async_search_42879a4.js (2037)
+[0420/171945.784:INFO:CONSOLE:2] "Uncaught ReferenceError: __name is not defined", source:  (2)
+[0420/171945.840:INFO:CONSOLE:2] "Uncaught ReferenceError: __name is not defined", source:  (2)
+[0420/171946.408:INFO:CONSOLE:2037] "无畏是青春的态度，热AI是时代的脉搏。
+各位新同学正以无畏的姿态奔赴通用人工智能的星辰大海！
+作为引领AI时代浪潮的主力军，广阔舞台，待你大展身手。
+乘风破浪，勇往直前，未来百度将与你一起，创造无限可能！
+", source: https://pss.bdstatic.com/r/www/cache/static/protocol/https/global/js/all_async_search_42879a4.js (2037)
+[0420/171946.408:INFO:CONSOLE:2037] "%c百度2026校园招聘简历投递：https://talent.baidu.com/jobs/list color:red", source: https://pss.bdstatic.com/r/www/cache/static/protocol/https/global/js/all_async_search_42879a4.js (2037)
+[0420/171948.022:INFO:CONSOLE:2] "Uncaught ReferenceError: __name is not defined", source:  (2)
+[0420/171948.068:INFO:CONSOLE:2] "Uncaught ReferenceError: __name is not defined", source:  (2)
+[0420/171948.573:INFO:CONSOLE:2037] "无畏是青春的态度，热AI是时代的脉搏。
+各位新同学正以无畏的姿态奔赴通用人工智能的星辰大海！
+作为引领AI时代浪潮的主力军，广阔舞台，待你大展身手。
+乘风破浪，勇往直前，未来百度将与你一起，创造无限可能！
+", source: https://pss.bdstatic.com/r/www/cache/static/protocol/https/global/js/all_async_search_42879a4.js (2037)
+[0420/171948.573:INFO:CONSOLE:2037] "%c百度2026校园招聘简历投递：https://talent.baidu.com/jobs/list color:red", source: https://pss.bdstatic.com/r/www/cache/static/protocol/https/global/js/all_async_search_42879a4.js (2037)
+[0420/171949.842:INFO:CONSOLE:2] "Uncaught ReferenceError: __name is not defined", source:  (2)
+[0420/171949.893:INFO:CONSOLE:2] "Uncaught ReferenceError: __name is not defined", source:  (2)
+[0420/171950.420:INFO:CONSOLE:2037] "无畏是青春的态度，热AI是时代的脉搏。
+各位新同学正以无畏的姿态奔赴通用人工智能的星辰大海！
+作为引领AI时代浪潮的主力军，广阔舞台，待你大展身手。
+乘风破浪，勇往直前，未来百度将与你一起，创造无限可能！
+", source: https://pss.bdstatic.com/r/www/cache/static/protocol/https/global/js/all_async_search_42879a4.js (2037)
+[0420/171950.420:INFO:CONSOLE:2037] "%c百度2026校园招聘简历投递：https://talent.baidu.com/jobs/list color:red", source: https://pss.bdstatic.com/r/www/cache/static/protocol/https/global/js/all_async_search_42879a4.js (2037)
+[0420/171951.409:INFO:CONSOLE:2] "Uncaught ReferenceError: __name is not defined", source:  (2)
+[0420/171951.461:INFO:CONSOLE:2] "Uncaught ReferenceError: __name is not defined", source:  (2)
+[0420/171951.971:INFO:CONSOLE:2037] "无畏是青春的态度，热AI是时代的脉搏。
+各位新同学正以无畏的姿态奔赴通用人工智能的星辰大海！
+作为引领AI时代浪潮的主力军，广阔舞台，待你大展身手。
+乘风破浪，勇往直前，未来百度将与你一起，创造无限可能！
+", source: https://pss.bdstatic.com/r/www/cache/static/protocol/https/global/js/all_async_search_42879a4.js (2037)
+[0420/171951.971:INFO:CONSOLE:2037] "%c百度2026校园招聘简历投递：https://talent.baidu.com/jobs/list color:red", source: https://pss.bdstatic.com/r/www/cache/static/protocol/https/global/js/all_async_search_42879a4.js (2037)
+[0420/171953.520:INFO:CONSOLE:2] "Uncaught ReferenceError: __name is not defined", source:  (2)
+[0420/171953.571:INFO:CONSOLE:2] "Uncaught ReferenceError: __name is not defined", source:  (2)
+[0420/171954.052:INFO:CONSOLE:2037] "无畏是青春的态度，热AI是时代的脉搏。
+各位新同学正以无畏的姿态奔赴通用人工智能的星辰大海！
+作为引领AI时代浪潮的主力军，广阔舞台，待你大展身手。
+乘风破浪，勇往直前，未来百度将与你一起，创造无限可能！
+", source: https://pss.bdstatic.com/r/www/cache/static/protocol/https/global/js/all_async_search_42879a4.js (2037)
+[0420/171954.052:INFO:CONSOLE:2037] "%c百度2026校园招聘简历投递：https://talent.baidu.com/jobs/list color:red", source: https://pss.bdstatic.com/r/www/cache/static/protocol/https/global/js/all_async_search_42879a4.js (2037)
+[0420/171955.867:INFO:CONSOLE:2] "Uncaught ReferenceError: __name is not defined", source:  (2)
+[0420/171955.928:INFO:CONSOLE:2] "Uncaught ReferenceError: __name is not defined", source:  (2)
+[0420/171956.513:INFO:CONSOLE:2037] "无畏是青春的态度，热AI是时代的脉搏。
+各位新同学正以无畏的姿态奔赴通用人工智能的星辰大海！
+作为引领AI时代浪潮的主力军，广阔舞台，待你大展身手。
+乘风破浪，勇往直前，未来百度将与你一起，创造无限可能！
+", source: https://pss.bdstatic.com/r/www/cache/static/protocol/https/global/js/all_async_search_42879a4.js (2037)
+[0420/171956.513:INFO:CONSOLE:2037] "%c百度2026校园招聘简历投递：https://talent.baidu.com/jobs/list color:red", source: https://pss.bdstatic.com/r/www/cache/static/protocol/https/global/js/all_async_search_42879a4.js (2037)
+[0420/171958.436:INFO:CONSOLE:2] "Uncaught ReferenceError: __name is not defined", source:  (2)
+[0420/171958.483:INFO:CONSOLE:2] "Uncaught ReferenceError: __name is not defined", source:  (2)
+[0420/171959.039:INFO:CONSOLE:2037] "无畏是青春的态度，热AI是时代的脉搏。
+各位新同学正以无畏的姿态奔赴通用人工智能的星辰大海！
+作为引领AI时代浪潮的主力军，广阔舞台，待你大展身手。
+乘风破浪，勇往直前，未来百度将与你一起，创造无限可能！
+", source: https://pss.bdstatic.com/r/www/cache/static/protocol/https/global/js/all_async_search_42879a4.js (2037)
+[0420/171959.039:INFO:CONSOLE:2037] "%c百度2026校园招聘简历投递：https://talent.baidu.com/jobs/list color:red", source: https://pss.bdstatic.com/r/www/cache/static/protocol/https/global/js/all_async_search_42879a4.js (2037)
+[0420/172000.292:INFO:CONSOLE:2] "Uncaught ReferenceError: __name is not defined", source:  (2)
+[0420/172000.333:INFO:CONSOLE:2] "Uncaught ReferenceError: __name is not defined", source:  (2)
+[0420/172000.856:INFO:CONSOLE:2037] "无畏是青春的态度，热AI是时代的脉搏。
+各位新同学正以无畏的姿态奔赴通用人工智能的星辰大海！
+作为引领AI时代浪潮的主力军，广阔舞台，待你大展身手。
+乘风破浪，勇往直前，未来百度将与你一起，创造无限可能！
+", source: https://pss.bdstatic.com/r/www/cache/static/protocol/https/global/js/all_async_search_42879a4.js (2037)
+[0420/172000.856:INFO:CONSOLE:2037] "%c百度2026校园招聘简历投递：https://talent.baidu.com/jobs/list color:red", source: https://pss.bdstatic.com/r/www/cache/static/protocol/https/global/js/all_async_search_42879a4.js (2037)
+[0420/172002.014:INFO:CONSOLE:2] "Uncaught ReferenceError: __name is not defined", source:  (2)
+[0420/172002.063:INFO:CONSOLE:2] "Uncaught ReferenceError: __name is not defined", source:  (2)
+[0420/172002.592:INFO:CONSOLE:2037] "无畏是青春的态度，热AI是时代的脉搏。
+各位新同学正以无畏的姿态奔赴通用人工智能的星辰大海！
+作为引领AI时代浪潮的主力军，广阔舞台，待你大展身手。
+乘风破浪，勇往直前，未来百度将与你一起，创造无限可能！
+", source: https://pss.bdstatic.com/r/www/cache/static/protocol/https/global/js/all_async_search_42879a4.js (2037)
+[0420/172002.592:INFO:CONSOLE:2037] "%c百度2026校园招聘简历投递：https://talent.baidu.com/jobs/list color:red", source: https://pss.bdstatic.com/r/www/cache/static/protocol/https/global/js/all_async_search_42879a4.js (2037)
+[0420/172004.293:INFO:CONSOLE:2] "Uncaught ReferenceError: __name is not defined", source:  (2)
+[0420/172004.341:INFO:CONSOLE:2] "Uncaught ReferenceError: __name is not defined", source:  (2)
+[0420/172004.942:INFO:CONSOLE:2037] "无畏是青春的态度，热AI是时代的脉搏。
+各位新同学正以无畏的姿态奔赴通用人工智能的星辰大海！
+作为引领AI时代浪潮的主力军，广阔舞台，待你大展身手。
+乘风破浪，勇往直前，未来百度将与你一起，创造无限可能！
+", source: https://pss.bdstatic.com/r/www/cache/static/protocol/https/global/js/all_async_search_42879a4.js (2037)
+[0420/172004.942:INFO:CONSOLE:2037] "%c百度2026校园招聘简历投递：https://talent.baidu.com/jobs/list color:red", source: https://pss.bdstatic.com/r/www/cache/static/protocol/https/global/js/all_async_search_42879a4.js (2037)
+[0420/172006.682:INFO:CONSOLE:2] "Uncaught ReferenceError: __name is not defined", source:  (2)
+[0420/172006.742:INFO:CONSOLE:2] "Uncaught ReferenceError: __name is not defined", source:  (2)
+[0420/172007.517:INFO:CONSOLE:2037] "无畏是青春的态度，热AI是时代的脉搏。
+各位新同学正以无畏的姿态奔赴通用人工智能的星辰大海！
+作为引领AI时代浪潮的主力军，广阔舞台，待你大展身手。
+乘风破浪，勇往直前，未来百度将与你一起，创造无限可能！
+", source: https://pss.bdstatic.com/r/www/cache/static/protocol/https/global/js/all_async_search_42879a4.js (2037)
+[0420/172007.517:INFO:CONSOLE:2037] "%c百度2026校园招聘简历投递：https://talent.baidu.com/jobs/list color:red", source: https://pss.bdstatic.com/r/www/cache/static/protocol/https/global/js/all_async_search_42879a4.js (2037)
+[0420/172009.440:INFO:CONSOLE:2] "Uncaught ReferenceError: __name is not defined", source:  (2)
+[0420/172009.505:INFO:CONSOLE:2] "Uncaught ReferenceError: __name is not defined", source:  (2)
+[0420/172010.028:INFO:CONSOLE:2037] "无畏是青春的态度，热AI是时代的脉搏。
+各位新同学正以无畏的姿态奔赴通用人工智能的星辰大海！
+作为引领AI时代浪潮的主力军，广阔舞台，待你大展身手。
+乘风破浪，勇往直前，未来百度将与你一起，创造无限可能！
+", source: https://pss.bdstatic.com/r/www/cache/static/protocol/https/global/js/all_async_search_42879a4.js (2037)
+[0420/172010.028:INFO:CONSOLE:2037] "%c百度2026校园招聘简历投递：https://talent.baidu.com/jobs/list color:red", source: https://pss.bdstatic.com/r/www/cache/static/protocol/https/global/js/all_async_search_42879a4.js (2037)
+[0420/172011.769:INFO:CONSOLE:2] "Uncaught ReferenceError: __name is not defined", source:  (2)
+[0420/172011.827:INFO:CONSOLE:2] "Uncaught ReferenceError: __name is not defined", source:  (2)
+[0420/172012.285:INFO:CONSOLE:2037] "无畏是青春的态度，热AI是时代的脉搏。
+各位新同学正以无畏的姿态奔赴通用人工智能的星辰大海！
+作为引领AI时代浪潮的主力军，广阔舞台，待你大展身手。
+乘风破浪，勇往直前，未来百度将与你一起，创造无限可能！
+", source: https://pss.bdstatic.com/r/www/cache/static/protocol/https/global/js/all_async_search_42879a4.js (2037)
+[0420/172012.285:INFO:CONSOLE:2037] "%c百度2026校园招聘简历投递：https://talent.baidu.com/jobs/list color:red", source: https://pss.bdstatic.com/r/www/cache/static/protocol/https/global/js/all_async_search_42879a4.js (2037)
+[0420/172013.606:INFO:CONSOLE:2] "Uncaught ReferenceError: __name is not defined", source:  (2)
+[0420/172013.666:INFO:CONSOLE:2] "Uncaught ReferenceError: __name is not defined", source:  (2)
+[0420/172014.294:INFO:CONSOLE:2037] "无畏是青春的态度，热AI是时代的脉搏。
+各位新同学正以无畏的姿态奔赴通用人工智能的星辰大海！
+作为引领AI时代浪潮的主力军，广阔舞台，待你大展身手。
+乘风破浪，勇往直前，未来百度将与你一起，创造无限可能！
+", source: https://pss.bdstatic.com/r/www/cache/static/protocol/https/global/js/all_async_search_42879a4.js (2037)
+[0420/172014.295:INFO:CONSOLE:2037] "%c百度2026校园招聘简历投递：https://talent.baidu.com/jobs/list color:red", source: https://pss.bdstatic.com/r/www/cache/static/protocol/https/global/js/all_async_search_42879a4.js (2037)

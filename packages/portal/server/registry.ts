@@ -81,6 +81,11 @@ function loadDbTools(db: Database): ToolEntry[] {
  */
 function computeIframeUrl(tool: ToolEntry): string | undefined {
     if (tool.type === 'builtin' || tool.type === 'local-service') {
+        // 开发模式：直接指向 Vite dev server，避免绝对路径资源（/src/main.ts 等）
+        // 被 portal SPA fallback 拦截而返回 text/html 导致 MIME 错误
+        if (isDev && tool.config?.devPort) {
+            return `http://localhost:${tool.config.devPort}/`
+        }
         return `/tool/${tool.id}/`
     }
     if (tool.type === 'iframe' || tool.type === 'redirect') {
