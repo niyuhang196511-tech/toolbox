@@ -24,6 +24,7 @@ import {
 import { extractCompanyInfo, extractEvents, generateAssessment } from './ai.js'
 import { generateHtmlReport } from './report.js'
 import { closeBrowser } from './browser.js'
+import { getSearchEngineConfig } from './browser.js'
 
 process.on('unhandledRejection', (r) =>
     console.error('[Server] 未处理 Promise 拒绝:', r)
@@ -43,6 +44,18 @@ const app = express()
 const PORT = Number(process.env.PORT ?? 3002)
 
 app.use(express.json({ limit: '10mb' }))
+
+function parsePositiveInt(value: string | undefined, fallback: number): number {
+    const num = Number.parseInt(value ?? '', 10)
+    return Number.isFinite(num) && num > 0 ? num : fallback
+}
+
+function getFlowTimeoutMs(env: NodeJS.ProcessEnv = process.env): number {
+    // Hard upper bound so a request never stays “analyzing” forever.
+    // Default 5 minutes; allow 1–30 minutes.
+    const raw = parsePositiveInt(env.COMPANY_CREDIT_FLOW_TIMEOUT_MS, 5 * 60_000)
+    return Math.max(60_000, Math.min(30 * 60_000, raw))
+}
 
 const staticDir = fs.existsSync(path.join(__dirname, '../dist'))
     ? path.join(__dirname, '../dist')
@@ -251,6 +264,7 @@ app.post('/api/company/:code/analyze', async (req, res) => {
         res.setHeader('Connection', 'keep-alive')
         res.flushHeaders()
 
+        const flowTimeoutMs = getFlowTimeoutMs()
         const sendEvent = (data: unknown) => {
             if (!res.writableEnded) {
                 try { res.write(`data: ${JSON.stringify(data)}\n\n`) } catch { /* 连接已断，忽略 */ }
@@ -259,12 +273,21 @@ app.post('/api/company/:code/analyze', async (req, res) => {
 
         // 每 15 秒发一次心跳，防止 Vite proxy / 浏览器因空闲超时关闭连接
         const heartbeat = setInterval(() => sendEvent({ type: 'heartbeat' }), 15_000)
+        const flowTimeout = setTimeout(() => {
+            clearInterval(heartbeat)
+            sendEvent({
+                type: 'error',
+                message: `分析超时（>${Math.round(flowTimeoutMs / 1000)}秒），已终止本次连接。请检查代理/网络与服务端日志后重试。`
+            })
+            if (!res.writableEnded) res.end()
+        }, flowTimeoutMs)
 
         try {
             const report = await analyzePhase(code, companyName, results, (msg) => {
                 sendEvent({ type: 'progress', message: msg })
             })
             clearInterval(heartbeat)
+            clearTimeout(flowTimeout)
             // 先把结果发给前端，再保存 DB——避免 DB 写磁盘耗时阻塞 done 事件
             console.log(`[Server] 发送 done 事件 (writableEnded=${res.writableEnded})`)
             sendEvent({ type: 'done', report, fromCache: false })
@@ -282,6 +305,7 @@ app.post('/api/company/:code/analyze', async (req, res) => {
             }
         } catch (innerErr) {
             clearInterval(heartbeat)
+            clearTimeout(flowTimeout)
             throw innerErr
         }
     } catch (err) {
@@ -354,6 +378,7 @@ app.get('/api/company/:code', async (req, res) => {
         res.setHeader('Connection', 'keep-alive')
         res.flushHeaders()
 
+        const flowTimeoutMs = getFlowTimeoutMs()
         let closed = false
         req.on('close', () => { closed = true })
         const sendProgress = (msg: string) => {
@@ -362,13 +387,52 @@ app.get('/api/company/:code', async (req, res) => {
             }
         }
 
-        const report = await fetchCompanyData(code, companyName, sendProgress)
-        saveReport(database, report)
-        if (!closed && !res.writableEnded) {
+        // Heartbeat ensures some proxies/browsers won't drop the SSE connection.
+        const heartbeat = setInterval(() => {
+            if (!closed && !res.writableEnded) {
+                try { res.write(`data: ${JSON.stringify({ type: 'heartbeat' })}\n\n`) } catch { closed = true }
+            }
+        }, 15_000)
+
+        const flowTimeout = setTimeout(() => {
+            clearInterval(heartbeat)
+            if (!closed && !res.writableEnded) {
+                try {
+                    res.write(
+                        `data: ${JSON.stringify({
+                            type: 'error',
+                            message: `查询超时（>${Math.round(flowTimeoutMs / 1000)}秒），已终止本次连接。请检查代理/网络与服务端日志后重试。`
+                        })}\n\n`
+                    )
+                    res.end()
+                } catch { closed = true }
+            }
+        }, flowTimeoutMs)
+
+        let report: Awaited<ReturnType<typeof fetchCompanyData>> | null = null
+        try {
+            report = await fetchCompanyData(code, companyName, sendProgress)
+        } finally {
+            clearInterval(heartbeat)
+            clearTimeout(flowTimeout)
+        }
+
+        if (!closed && !res.writableEnded && report) {
             try {
-                res.write(`data: ${JSON.stringify({ type: 'done', report, fromCache: false })}\n\n`)
+                // Send done first, then persist asynchronously (disk can be slow in prod).
+                res.write(
+                    `data: ${JSON.stringify({ type: 'done', report, fromCache: false })}\n\n`
+                )
                 res.end()
-            } catch { /* client disconnected */ }
+            } catch { closed = true }
+        }
+
+        if (report) {
+            try {
+                saveReport(database, report)
+            } catch (dbErr) {
+                console.error('[Server] DB 保存失败（不影响前端）:', dbErr)
+            }
         }
     } catch (err) {
         console.error('/api/company 错误:', err)
@@ -557,6 +621,16 @@ ensureDb()
             // console.log('\n🏢 企业信用智能查询工具已启动')
             // console.log(`📡 本机访问: http://localhost:${PORT}`)
             // console.log(`🌐 局域网:   http://${lanIp}:${PORT}`)
+            const cfg = getSearchEngineConfig()
+            console.log(
+                `[Server] Search config: engines=${cfg.engines.join(',')} timeoutMs=${cfg.timeoutMs} maxResultsPerEngine=${cfg.maxResultsPerEngine} proxy=${cfg.proxyServer ? 'enabled' : 'disabled'}`
+            )
+            console.log(
+                `[Server] Flow timeout: ${getFlowTimeoutMs()}ms (env COMPANY_CREDIT_FLOW_TIMEOUT_MS)`
+            )
+            console.log(
+                `[Server] Local: http://localhost:${PORT}  LAN: http://${lanIp}:${PORT}`
+            )
         })
     })
     .catch((err) => {

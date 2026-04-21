@@ -9,10 +9,82 @@
  */
 import path from 'path'
 import { fileURLToPath } from 'url'
+import fs from 'fs'
 import { chromium, type BrowserContext } from 'playwright'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const PROFILE_DIR = path.join(__dirname, '../data/browser-profile')
+const DEFAULT_DIAG_DIR = path.join(__dirname, '../data/diagnostics')
+
+type BlockKind =
+    | 'captcha'
+    | 'access_denied'
+    | 'consent'
+    | 'interstitial'
+    | 'no_results'
+
+class BlockedSearchError extends Error {
+    public readonly kind: BlockKind
+    public readonly source: SearchEngine
+    constructor(source: SearchEngine, kind: BlockKind, message: string) {
+        super(message)
+        this.name = 'BlockedSearchError'
+        this.source = source
+        this.kind = kind
+    }
+}
+
+function isDiagnosticsEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
+    const v = (env.SEARCH_DIAGNOSTICS ?? '').trim().toLowerCase()
+    return v === '1' || v === 'true' || v === 'yes' || v === 'on'
+}
+
+function getDiagnosticsDir(env: NodeJS.ProcessEnv = process.env): string {
+    const dir = (env.SEARCH_DIAGNOSTICS_DIR ?? '').trim()
+    return dir || DEFAULT_DIAG_DIR
+}
+
+function safeFileNamePart(raw: string): string {
+    return raw.replace(/[^\w.-]+/g, '_').slice(0, 80)
+}
+
+function writeDiagnostics(
+    engine: SearchEngine,
+    kind: string,
+    query: string,
+    payload: Record<string, unknown>
+) {
+    try {
+        const dir = getDiagnosticsDir()
+        fs.mkdirSync(dir, { recursive: true })
+        const ts = new Date()
+            .toISOString()
+            .replace(/[:.]/g, '-')
+            .replace('T', '_')
+            .replace('Z', '')
+        const file = path.join(
+            dir,
+            `${ts}_${engine}_${safeFileNamePart(kind)}_${safeFileNamePart(query)}.json`
+        )
+        fs.writeFileSync(
+            file,
+            JSON.stringify(
+                {
+                    engine,
+                    kind,
+                    query,
+                    createdAt: new Date().toISOString(),
+                    ...payload
+                },
+                null,
+                2
+            ),
+            'utf-8'
+        )
+    } catch {
+        // diagnostics must never break the main flow
+    }
+}
 
 export interface BrowserSearchResult {
     title: string
@@ -211,10 +283,11 @@ async function collectBySelectors(
                     title.toLowerCase().includes(k.toLowerCase())
                 )
             ) {
-                console.warn(
-                    `[Browser] ${source} 返回风控/验证页面，跳过当前查询`
+                throw new BlockedSearchError(
+                    source,
+                    'captcha',
+                    `[Browser] ${source} 返回风控/验证页面（title 命中关键字），跳过当前查询`
                 )
-                return [] as BrowserSearchResult[]
             }
 
             await page
@@ -268,6 +341,87 @@ async function collectBySelectors(
                 { selectors, maxResults }
             )
 
+            // If DOM scraping returns 0, try to classify “blocked / interstitial / true empty”
+            if (results.length === 0) {
+                const probe = await page.evaluate(() => {
+                    const txt =
+                        document.body?.innerText?.replace(/\s+/g, ' ').trim() ??
+                        ''
+                    const title = document.title ?? ''
+                    const hasCaptcha =
+                        !!document.querySelector(
+                            'input[name*="captcha"], input[id*="captcha"], #captcha, iframe[src*="captcha"], [class*="captcha"], [id*="captcha"]'
+                        ) ||
+                        /验证码|安全验证|请完成验证|人机验证|行为验证|unusual traffic|verify you are human/i.test(
+                            txt
+                        )
+                    const hasAccessDenied =
+                        /access denied|拒绝访问|禁止访问|403|429|too many requests/i.test(
+                            txt
+                        )
+                    const hasConsent =
+                        /consent|cookie|cookies|隐私|privacy|同意|I agree|accept all/i.test(
+                            txt
+                        )
+
+                    // Engine-specific “no results” markers
+                    const bingNoResults =
+                        !!document.querySelector('.b_no') ||
+                        /No results found|找不到与.*相符的结果|没有与.*相符的结果/i.test(
+                            txt
+                        )
+                    const baiduNoResults =
+                        /没有找到该查询相关的结果|未找到相关结果|没有找到与.*相关的结果/i.test(
+                            txt
+                        )
+
+                    return {
+                        title,
+                        textHead: txt.slice(0, 500),
+                        hasCaptcha,
+                        hasAccessDenied,
+                        hasConsent,
+                        bingNoResults,
+                        baiduNoResults
+                    }
+                })
+
+                if (probe.hasCaptcha) {
+                    throw new BlockedSearchError(
+                        source,
+                        'captcha',
+                        `[Browser] ${source} 疑似验证码/风控页（0 结果）。title="${probe.title}" head="${probe.textHead}"`
+                    )
+                }
+                if (probe.hasAccessDenied) {
+                    throw new BlockedSearchError(
+                        source,
+                        'access_denied',
+                        `[Browser] ${source} 疑似拒绝访问/限流（0 结果）。title="${probe.title}" head="${probe.textHead}"`
+                    )
+                }
+                if (probe.hasConsent) {
+                    throw new BlockedSearchError(
+                        source,
+                        'consent',
+                        `[Browser] ${source} 疑似同意/隐私落地页（0 结果）。title="${probe.title}" head="${probe.textHead}"`
+                    )
+                }
+                if (
+                    (source === 'bing' && probe.bingNoResults) ||
+                    (source === 'baidu' && probe.baiduNoResults)
+                ) {
+                    console.log(
+                        `[Browser] ${source} 搜索"${query.slice(0, 40)}"→ 0 条结果（判定为真空结果）`
+                    )
+                    return [] as BrowserSearchResult[]
+                }
+
+                // Unknown 0-results page: treat as interstitial and optionally dump diagnostics.
+                const msg = `[Browser] ${source} 0 结果但未命中“真空/验证码/限流/同意页”特征，判定为 interstitial。title="${probe.title}" head="${probe.textHead}"`
+                throw new BlockedSearchError(source, 'interstitial', msg)
+            }
+
             console.log(
                 `[Browser] ${source} 搜索"${query.slice(0, 40)}"→ ${results.length} 条结果`
             )
@@ -291,7 +445,18 @@ async function collectBySelectors(
 
         return timed
     } catch (e) {
-        console.warn(`[Browser] ${source} 搜索失败:`, (e as Error).message)
+        const err = e as Error
+        if (err instanceof BlockedSearchError) {
+            console.warn(err.message)
+            if (isDiagnosticsEnabled()) {
+                writeDiagnostics(err.source, `blocked_${err.kind}`, query, {
+                    targetUrl,
+                    message: err.message
+                })
+            }
+            return []
+        }
+        console.warn(`[Browser] ${source} 搜索失败:`, err.message)
         return []
     } finally {
         if (timer) clearTimeout(timer)
