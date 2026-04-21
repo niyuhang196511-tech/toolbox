@@ -32,7 +32,7 @@ const app = express()
 const PORT = Number(process.env.PORT ?? 3000)
 const isDev = process.env.NODE_ENV !== 'production'
 
-app.use(express.json())
+app.use(express.json({ limit: '50mb' }))
 
 // Serve Vite build output
 const staticDir = fs.existsSync(path.join(__dirname, '../dist'))

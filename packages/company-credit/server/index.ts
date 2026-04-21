@@ -74,8 +74,17 @@ async function fetchCompanyData(
     companyName: string,
     onProgress?: (msg: string) => void
 ) {
-    const { results, companyInfo } = await searchPhase(creditCode, companyName, onProgress)
-    return analyzePhase(creditCode, companyInfo.name !== '未知企业' ? companyInfo.name : companyName, results, onProgress)
+    const { results, companyInfo } = await searchPhase(
+        creditCode,
+        companyName,
+        onProgress
+    )
+    return analyzePhase(
+        creditCode,
+        companyInfo.name !== '未知企业' ? companyInfo.name : companyName,
+        results,
+        onProgress
+    )
 }
 
 /** 阶段一：仅执行搜索，返回原始结果和基础信息（不做 AI 分析） */
@@ -89,7 +98,9 @@ async function searchPhase(
         onProgress?.(msg)
     }
 
-    progress(`正在验证企业名称"${companyName}"与信用代码 ${creditCode} 是否匹配…`)
+    progress(
+        `正在验证企业名称"${companyName}"与信用代码 ${creditCode} 是否匹配…`
+    )
 
     const [identifyResp, aiqichaResults] = await Promise.all([
         runSingleSearch(buildIdentifyQuery(creditCode, companyName)),
@@ -97,19 +108,30 @@ async function searchPhase(
     ])
 
     const identifyResults = [...identifyResp.results, ...aiqichaResults]
-    const verifiedInfo = await extractCompanyInfo(creditCode, companyName, identifyResults)
-    const nameForQuery = verifiedInfo.name !== '未知企业' ? verifiedInfo.name : companyName
+    const verifiedInfo = await extractCompanyInfo(
+        creditCode,
+        companyName,
+        identifyResults
+    )
+    const nameForQuery =
+        verifiedInfo.name !== '未知企业' ? verifiedInfo.name : companyName
 
     progress(`验证完成，开始多引擎深度搜索（15个维度）…`)
 
     const deepQueries = buildDeepQueries(creditCode, nameForQuery)
-    progress(`正在搜索：工商、处罚、司法、异常、资质、舆情、招投标、股权、税务、产品、官网、知产、许可、年报、招聘…`)
+    progress(
+        `正在搜索：工商、处罚、司法、异常、资质、舆情、招投标、股权、税务、产品、官网、知产、许可、年报、招聘…`
+    )
     const deepResp = await runSearch(deepQueries)
 
     const allResults = [...identifyResults, ...deepResp.results]
     progress(`搜索完成，共获取 ${allResults.length} 条原始数据`)
 
-    return { results: allResults, companyInfo: verifiedInfo, provider: deepResp.provider }
+    return {
+        results: allResults,
+        companyInfo: verifiedInfo,
+        provider: deepResp.provider
+    }
 }
 
 /** 阶段二：对提供的搜索结果执行 AI 分析，生成报告 */
@@ -126,37 +148,54 @@ async function analyzePhase(
 
     const apiKey = process.env.DASHSCOPE_API_KEY
     if (!apiKey || apiKey === 'your_api_key_here') {
-        progress('⚠️ 警告：未配置 DASHSCOPE_API_KEY，AI 分析将跳过，报告内容为默认占位值')
+        progress(
+            '⚠️ 警告：未配置 DASHSCOPE_API_KEY，AI 分析将跳过，报告内容为默认占位值'
+        )
     }
 
-    progress(`AI 提取公司基础信息中（共 ${results.length} 条数据）…`)
-    const fullInfo = await extractCompanyInfo(creditCode, companyName, results)
-    if (fullInfo.status === '未知' && !fullInfo.legalPerson && !fullInfo.address) {
-        progress('⚠️ AI 提取公司信息返回为空，可能是 API Key 无效、网络超时或搜索结果不足')
+    // 增加全局超时，防止整个分析流卡死
+    const analyzeTask = async () => {
+        progress(`AI 提取公司基础信息中（共 ${results.length} 条数据）…`)
+        const fullInfo = await extractCompanyInfo(
+            creditCode,
+            companyName,
+            results
+        )
+
+        progress(`AI 提取事件时间线中…`)
+        const events = await extractEvents(companyName, creditCode, results)
+
+        progress(`提取完成（${events.length} 条事件），生成合作评估报告…`)
+        const assessment = await generateAssessment(fullInfo, events)
+
+        const citationCount = results.filter(
+            (r) => r.url && r.url.length > 0
+        ).length
+        progress(`报告生成完成！共获取 ${citationCount} 条真实网页引用。`)
+
+        return {
+            creditCode,
+            companyInfo: fullInfo,
+            events,
+            assessment,
+            searchProvider: 'browser' as const,
+            citationCount,
+            searchRecords: JSON.stringify(results),
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString()
+        }
     }
 
-    progress(`AI 提取事件时间线中…`)
-    const events = await extractEvents(companyName, creditCode, results)
-    progress(`提取完成（${events.length} 条事件），生成合作评估报告…`)
-
-    const assessment = await generateAssessment(fullInfo, events)
-    if (assessment.riskLevel === 'unknown' && assessment.riskScore === 50 && assessment.riskPoints.length === 0) {
-        progress('⚠️ AI 评估报告返回为默认值，请检查服务端日志中 [AI] 开头的输出以确认具体错误')
-    }
-
-    const citationCount = results.filter((r) => r.url && r.url.length > 0).length
-    progress(`报告生成完成！共获取 ${citationCount} 条真实网页引用。`)
-
-    return {
-        creditCode,
-        companyInfo: fullInfo,
-        events,
-        assessment,
-        searchProvider: 'browser' as const,
-        citationCount,
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString()
-    }
+    // 使用 Promise.race 增加简单的异步超时包装
+    // 实际超时由外层 SSE 逻辑控制，这里防止单个复杂 AI 调用无限阻塞
+    const measureTime = (ms: number) =>
+        new Promise<CoopAssessment>((_, reject) =>
+            setTimeout(() => reject(new Error('AI 全局超时')), ms)
+        )
+    return await Promise.race([
+        analyzeTask(),
+        measureTime(getFlowTimeoutMs() + 5000)
+    ])
 }
 
 /* ══════════════════════════
@@ -171,7 +210,9 @@ app.get('/api/company/:code/search', async (req, res) => {
     const errReply = (status: number, msg: string) => {
         if (useSSE) {
             res.setHeader('Content-Type', 'text/event-stream')
-            res.write(`data: ${JSON.stringify({ type: 'error', message: msg })}\n\n`)
+            res.write(
+                `data: ${JSON.stringify({ type: 'error', message: msg })}\n\n`
+            )
             res.end()
         } else {
             res.status(status).json({ error: msg })
@@ -181,11 +222,20 @@ app.get('/api/company/:code/search', async (req, res) => {
     try {
         const code = normalizeCreditCode(req.params.code)
         const validation = validateCreditCode(code)
-        if (!validation.valid) { errReply(400, validation.error!); return }
-        if (!companyName) { errReply(400, '请填写企业名称'); return }
+        if (!validation.valid) {
+            errReply(400, validation.error!)
+            return
+        }
+        if (!companyName) {
+            errReply(400, '请填写企业名称')
+            return
+        }
 
         if (!useSSE) {
-            const { results, companyInfo } = await searchPhase(code, companyName)
+            const { results, companyInfo } = await searchPhase(
+                code,
+                companyName
+            )
             res.json({ results, companyInfo })
             return
         }
@@ -197,19 +247,29 @@ app.get('/api/company/:code/search', async (req, res) => {
 
         const sendEvent = (data: unknown) => {
             if (!res.writableEnded) {
-                try { res.write(`data: ${JSON.stringify(data)}\n\n`) } catch { /* 连接已断，忽略 */ }
+                try {
+                    res.write(`data: ${JSON.stringify(data)}\n\n`)
+                } catch {
+                    /* 连接已断，忽略 */
+                }
             }
         }
 
-        const { results, companyInfo } = await searchPhase(code, companyName, (msg) => {
-            sendEvent({ type: 'progress', message: msg })
-        })
+        const { results, companyInfo } = await searchPhase(
+            code,
+            companyName,
+            (msg) => {
+                sendEvent({ type: 'progress', message: msg })
+            }
+        )
         sendEvent({ type: 'search_done', results, companyInfo })
         if (!res.writableEnded) res.end()
     } catch (err) {
         console.error('/api/company/search 错误:', err)
         if (useSSE) {
-            res.write(`data: ${JSON.stringify({ type: 'error', message: (err as Error).message })}\n\n`)
+            res.write(
+                `data: ${JSON.stringify({ type: 'error', message: (err as Error).message })}\n\n`
+            )
             res.end()
         } else {
             res.status(500).json({ error: (err as Error).message })
@@ -230,7 +290,9 @@ app.post('/api/company/:code/analyze', async (req, res) => {
     const errReply = (status: number, msg: string) => {
         if (useSSE) {
             res.setHeader('Content-Type', 'text/event-stream')
-            res.write(`data: ${JSON.stringify({ type: 'error', message: msg })}\n\n`)
+            res.write(
+                `data: ${JSON.stringify({ type: 'error', message: msg })}\n\n`
+            )
             res.end()
         } else {
             res.status(status).json({ error: msg })
@@ -240,13 +302,28 @@ app.post('/api/company/:code/analyze', async (req, res) => {
     try {
         const code = normalizeCreditCode(req.params.code)
         const validation = validateCreditCode(code)
-        if (!validation.valid) { errReply(400, validation.error!); return }
-        if (!companyName) { errReply(400, '请填写企业名称'); return }
+        if (!validation.valid) {
+            errReply(400, validation.error!)
+            return
+        }
+        if (!companyName) {
+            errReply(400, '请填写企业名称')
+            return
+        }
 
         const results = req.body?.results
         if (!Array.isArray(results) || results.length === 0) {
             errReply(400, '请提供搜索结果数据（results 不能为空）')
             return
+        }
+
+        // 添加路由级别日志
+        console.log(`[DEBUG] 访问路由: POST /api/company/${code}/analyze`)
+
+        if (JSON.stringify(results).length > 5000000) {
+            console.warn(
+                `[DEBUG] 警告: 接收到的数据体可能过大 (${JSON.stringify(results).length} bytes)`
+            )
         }
 
         if (!useSSE) {
@@ -262,17 +339,25 @@ app.post('/api/company/:code/analyze', async (req, res) => {
         res.setHeader('Content-Type', 'text/event-stream')
         res.setHeader('Cache-Control', 'no-cache')
         res.setHeader('Connection', 'keep-alive')
+        res.setHeader('X-Accel-Buffering', 'no')
         res.flushHeaders()
 
         const flowTimeoutMs = getFlowTimeoutMs()
         const sendEvent = (data: unknown) => {
             if (!res.writableEnded) {
-                try { res.write(`data: ${JSON.stringify(data)}\n\n`) } catch { /* 连接已断，忽略 */ }
+                try {
+                    res.write(`data: ${JSON.stringify(data)}\n\n`)
+                } catch {
+                    /* 连接已断，忽略 */
+                }
             }
         }
 
         // 每 15 秒发一次心跳，防止 Vite proxy / 浏览器因空闲超时关闭连接
-        const heartbeat = setInterval(() => sendEvent({ type: 'heartbeat' }), 15_000)
+        const heartbeat = setInterval(
+            () => sendEvent({ type: 'heartbeat' }),
+            15_000
+        )
         const flowTimeout = setTimeout(() => {
             clearInterval(heartbeat)
             sendEvent({
@@ -282,14 +367,28 @@ app.post('/api/company/:code/analyze', async (req, res) => {
             if (!res.writableEnded) res.end()
         }, flowTimeoutMs)
 
+        let closed = false
+        req.on('close', () => {
+            closed = true
+            clearInterval(heartbeat)
+            clearTimeout(flowTimeout)
+        })
+
         try {
-            const report = await analyzePhase(code, companyName, results, (msg) => {
-                sendEvent({ type: 'progress', message: msg })
-            })
+            const report = await analyzePhase(
+                code,
+                companyName,
+                results,
+                (msg) => {
+                    if (!closed) sendEvent({ type: 'progress', message: msg })
+                }
+            )
             clearInterval(heartbeat)
             clearTimeout(flowTimeout)
             // 先把结果发给前端，再保存 DB——避免 DB 写磁盘耗时阻塞 done 事件
-            console.log(`[Server] 发送 done 事件 (writableEnded=${res.writableEnded})`)
+            console.log(
+                `[Server] 发送 done 事件 (writableEnded=${res.writableEnded})`
+            )
             sendEvent({ type: 'done', report, fromCache: false })
             if (!res.writableEnded) res.end()
             console.log('[Server] 响应已关闭')
@@ -310,16 +409,34 @@ app.post('/api/company/:code/analyze', async (req, res) => {
         }
     } catch (err) {
         console.error('/api/company/analyze 错误:', err)
+        if (req && (req as any).closed) return // Ignore if connection is already closed
+        if (res.writableEnded) return // Ignore if response is already finished
         if (useSSE) {
-            res.write(`data: ${JSON.stringify({ type: 'error', message: (err as Error).message })}\n\n`)
-            res.end()
+            if (!res.headersSent) {
+                res.setHeader('Content-Type', 'text/event-stream')
+                res.setHeader('X-Accel-Buffering', 'no')
+            }
+            try {
+                res.write(
+                    `data: ${JSON.stringify({ type: 'error', message: (err as Error).message })}\n\n`
+                )
+                res.end()
+            } catch (writeErr) {
+                console.warn('Failed to write error to SSE stream:', writeErr)
+            }
         } else {
-            res.status(500).json({ error: (err as Error).message })
+            if (!res.headersSent) {
+                res.status(500).json({ error: (err as Error).message })
+            }
         }
     }
 })
 
-
+/* ══════════════════════════
+   GET /api/company/:code
+   历史版本的单步骤旧接口或兜底查询
+   ?name=公司名称（必填）&stream=1（SSE模式）
+══════════════════════════ */
 app.get('/api/company/:code', async (req, res) => {
     const useSSE = req.query.stream === '1'
     const companyName = String(req.query.name ?? '').trim()
@@ -327,6 +444,7 @@ app.get('/api/company/:code', async (req, res) => {
     const errReply = (status: number, msg: string) => {
         if (useSSE) {
             res.setHeader('Content-Type', 'text/event-stream')
+            res.setHeader('X-Accel-Buffering', 'no')
             res.write(
                 `data: ${JSON.stringify({ type: 'error', message: msg })}\n\n`
             )
@@ -380,17 +498,31 @@ app.get('/api/company/:code', async (req, res) => {
 
         const flowTimeoutMs = getFlowTimeoutMs()
         let closed = false
-        req.on('close', () => { closed = true })
+        req.on('close', () => {
+            closed = true
+        })
         const sendProgress = (msg: string) => {
             if (!closed && !res.writableEnded) {
-                try { res.write(`data: ${JSON.stringify({ type: 'progress', message: msg })}\n\n`) } catch { closed = true }
+                try {
+                    res.write(
+                        `data: ${JSON.stringify({ type: 'progress', message: msg })}\n\n`
+                    )
+                } catch {
+                    closed = true
+                }
             }
         }
 
         // Heartbeat ensures some proxies/browsers won't drop the SSE connection.
         const heartbeat = setInterval(() => {
             if (!closed && !res.writableEnded) {
-                try { res.write(`data: ${JSON.stringify({ type: 'heartbeat' })}\n\n`) } catch { closed = true }
+                try {
+                    res.write(
+                        `data: ${JSON.stringify({ type: 'heartbeat' })}\n\n`
+                    )
+                } catch {
+                    closed = true
+                }
             }
         }, 15_000)
 
@@ -405,7 +537,9 @@ app.get('/api/company/:code', async (req, res) => {
                         })}\n\n`
                     )
                     res.end()
-                } catch { closed = true }
+                } catch {
+                    closed = true
+                }
             }
         }, flowTimeoutMs)
 
@@ -424,7 +558,9 @@ app.get('/api/company/:code', async (req, res) => {
                     `data: ${JSON.stringify({ type: 'done', report, fromCache: false })}\n\n`
                 )
                 res.end()
-            } catch { closed = true }
+            } catch {
+                closed = true
+            }
         }
 
         if (report) {
@@ -439,9 +575,13 @@ app.get('/api/company/:code', async (req, res) => {
         if (useSSE) {
             if (!res.writableEnded) {
                 try {
-                    res.write(`data: ${JSON.stringify({ type: 'error', message: (err as Error).message })}\n\n`)
+                    res.write(
+                        `data: ${JSON.stringify({ type: 'error', message: (err as Error).message })}\n\n`
+                    )
                     res.end()
-                } catch { /* ignore */ }
+                } catch {
+                    /* ignore */
+                }
             }
         } else {
             res.status(500).json({ error: (err as Error).message })
@@ -495,13 +635,22 @@ app.post('/api/company/:code/refresh', async (req, res) => {
         res.setHeader('Content-Type', 'text/event-stream')
         res.setHeader('Cache-Control', 'no-cache')
         res.setHeader('Connection', 'keep-alive')
+        res.setHeader('X-Accel-Buffering', 'no')
         res.flushHeaders()
 
         let closed = false
-        req.on('close', () => { closed = true })
+        req.on('close', () => {
+            closed = true
+        })
         const sendProgress = (msg: string) => {
             if (!closed && !res.writableEnded) {
-                try { res.write(`data: ${JSON.stringify({ type: 'progress', message: msg })}\n\n`) } catch { closed = true }
+                try {
+                    res.write(
+                        `data: ${JSON.stringify({ type: 'progress', message: msg })}\n\n`
+                    )
+                } catch {
+                    closed = true
+                }
             }
         }
 
@@ -512,18 +661,26 @@ app.post('/api/company/:code/refresh', async (req, res) => {
         else saveReport(database2, report)
         if (!closed && !res.writableEnded) {
             try {
-                res.write(`data: ${JSON.stringify({ type: 'done', report, fromCache: false })}\n\n`)
+                res.write(
+                    `data: ${JSON.stringify({ type: 'done', report, fromCache: false })}\n\n`
+                )
                 res.end()
-            } catch { /* client disconnected */ }
+            } catch {
+                /* client disconnected */
+            }
         }
     } catch (err) {
         console.error('/api/company/refresh 错误:', err)
         if (useSSE) {
             if (!res.writableEnded) {
                 try {
-                    res.write(`data: ${JSON.stringify({ type: 'error', message: (err as Error).message })}\n\n`)
+                    res.write(
+                        `data: ${JSON.stringify({ type: 'error', message: (err as Error).message })}\n\n`
+                    )
                     res.end()
-                } catch { /* ignore */ }
+                } catch {
+                    /* ignore */
+                }
             }
         } else {
             res.status(500).json({ error: (err as Error).message })

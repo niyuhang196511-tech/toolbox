@@ -1,4 +1,4 @@
-import { createProxyMiddleware } from 'http-proxy-middleware'
+import { createProxyMiddleware, fixRequestBody } from 'http-proxy-middleware'
 import type { Application } from 'express'
 import type { ToolEntry } from './types.js'
 import { info, warn, error } from './logger.js'
@@ -29,6 +29,7 @@ export function registerToolProxy(
             changeOrigin: true,
             pathRewrite: { [`^/tool/${tool.id}`]: '' },
             on: {
+                proxyReq: fixRequestBody,
                 // Remove headers that prevent embedding in an iframe (SAMEORIGIN etc.)
                 proxyRes: (proxyRes: any) => {
                     try {
@@ -54,11 +55,9 @@ export function registerToolProxy(
                         !('headersSent' in res) ||
                         !(res as { headersSent?: boolean }).headersSent
                     ) {
-                        ;(res as import('express').Response)
-                            .status(502)
-                            .json({
-                                error: `工具 "${tool.name}" 服务不可达，请确认服务已启动（端口 ${port}）`
-                            })
+                        ;(res as import('express').Response).status(502).json({
+                            error: `工具 "${tool.name}" 服务不可达，请确认服务已启动（端口 ${port}）`
+                        })
                     }
                 }
             }

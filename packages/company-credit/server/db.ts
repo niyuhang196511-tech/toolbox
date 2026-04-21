@@ -12,7 +12,9 @@ let _db: Database | null = null
 
 function getDbPath(): string {
     const dbPath = process.env.DB_PATH ?? 'data/company_reports.db'
-    return path.isAbsolute(dbPath) ? dbPath : path.resolve(__dirname, '..', dbPath)
+    return path.isAbsolute(dbPath)
+        ? dbPath
+        : path.resolve(__dirname, '..', dbPath)
 }
 
 export async function getDb(): Promise<Database> {
@@ -44,11 +46,24 @@ function initSchema(db: Database): void {
             data            TEXT,
             events          TEXT,
             assessment      TEXT,
+            search_records  TEXT,
             search_provider TEXT,
             created_at      TEXT,
             updated_at      TEXT
         )
     `)
+
+    try {
+        db.run('ALTER TABLE company_reports ADD COLUMN search_records TEXT')
+    } catch {
+        /* ignore */
+    }
+    try {
+        db.run('ALTER TABLE company_reports ADD COLUMN search_provider TEXT')
+    } catch {
+        /* ignore */
+    }
+
     persistDb(db)
 }
 
@@ -62,7 +77,10 @@ export function persistDb(db: Database): void {
     }
 }
 
-export function getReportByCode(db: Database, creditCode: string): CompanyReport | null {
+export function getReportByCode(
+    db: Database,
+    creditCode: string
+): CompanyReport | null {
     const stmt = db.prepare(
         'SELECT * FROM company_reports WHERE credit_code = ?'
     )
@@ -76,18 +94,22 @@ export function getReportByCode(db: Database, creditCode: string): CompanyReport
     return null
 }
 
-export function saveReport(db: Database, report: Omit<CompanyReport, 'id'>): void {
+export function saveReport(
+    db: Database,
+    report: Omit<CompanyReport, 'id'>
+): void {
     const now = new Date().toISOString()
     db.run(
         `INSERT INTO company_reports
-            (credit_code, company_name, data, events, assessment, search_provider, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+            (credit_code, company_name, data, events, assessment, search_records, search_provider, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
             report.creditCode,
             report.companyInfo.name,
             JSON.stringify(report.companyInfo),
             JSON.stringify(report.events),
             JSON.stringify(report.assessment),
+            JSON.stringify(report.searchRecords ?? []),
             report.searchProvider,
             now,
             now
@@ -96,7 +118,10 @@ export function saveReport(db: Database, report: Omit<CompanyReport, 'id'>): voi
     persistDb(db)
 }
 
-export function updateReport(db: Database, report: Omit<CompanyReport, 'id'>): void {
+export function updateReport(
+    db: Database,
+    report: Omit<CompanyReport, 'id'>
+): void {
     const now = new Date().toISOString()
     db.run(
         `UPDATE company_reports SET
@@ -104,6 +129,7 @@ export function updateReport(db: Database, report: Omit<CompanyReport, 'id'>): v
             data            = ?,
             events          = ?,
             assessment      = ?,
+            search_records  = ?,
             search_provider = ?,
             updated_at      = ?
          WHERE credit_code = ?`,
@@ -112,6 +138,7 @@ export function updateReport(db: Database, report: Omit<CompanyReport, 'id'>): v
             JSON.stringify(report.companyInfo),
             JSON.stringify(report.events),
             JSON.stringify(report.assessment),
+            JSON.stringify(report.searchRecords ?? []),
             report.searchProvider,
             now,
             report.creditCode
@@ -125,8 +152,14 @@ export function deleteReport(db: Database, creditCode: string): void {
     persistDb(db)
 }
 
-export function listReports(db: Database): Array<{ creditCode: string; companyName: string; updatedAt: string }> {
-    const results: Array<{ creditCode: string; companyName: string; updatedAt: string }> = []
+export function listReports(
+    db: Database
+): Array<{ creditCode: string; companyName: string; updatedAt: string }> {
+    const results: Array<{
+        creditCode: string
+        companyName: string
+        updatedAt: string
+    }> = []
     const stmt = db.prepare(
         'SELECT credit_code, company_name, updated_at FROM company_reports ORDER BY updated_at DESC'
     )
@@ -146,7 +179,10 @@ function rowToReport(row: Record<string, unknown>): CompanyReport {
     return {
         id: row.id as number,
         creditCode: String(row.credit_code ?? ''),
-        companyInfo: safeJson(row.data, { name: '未知', creditCode: String(row.credit_code ?? '') }),
+        companyInfo: safeJson(row.data, {
+            name: '未知',
+            creditCode: String(row.credit_code ?? '')
+        }),
         events: safeJson(row.events, []),
         assessment: safeJson(row.assessment, {
             riskLevel: 'unknown',
@@ -157,6 +193,7 @@ function rowToReport(row: Record<string, unknown>): CompanyReport {
             highlights: [],
             suggestion: ''
         }),
+        searchRecords: safeJson(row.search_records, []),
         searchProvider: String(row.search_provider ?? ''),
         createdAt: String(row.created_at ?? ''),
         updatedAt: String(row.updated_at ?? '')
@@ -164,8 +201,10 @@ function rowToReport(row: Record<string, unknown>): CompanyReport {
 }
 
 function safeJson<T>(raw: unknown, fallback: T): T {
+    if (raw === null || raw === undefined || raw === '') return fallback
     try {
-        return JSON.parse(String(raw)) as T
+        const parsed = JSON.parse(String(raw))
+        return parsed === null ? fallback : (parsed as T)
     } catch {
         return fallback
     }

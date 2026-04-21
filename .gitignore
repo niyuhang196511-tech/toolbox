@@ -5,3 +5,5 @@ data/*.db
 .env
 pnpm-lock.yaml
 logs/
+diagnostics/
+browser-profile/

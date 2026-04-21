@@ -30,7 +30,9 @@ export function generateHtmlReport(report: CompanyReport): string {
     const { companyInfo: info, events, assessment } = report
     const riskColor = RISK_LEVEL_COLOR[assessment.riskLevel] ?? '#94a3b8'
     const riskLabel = RISK_LEVEL_LABEL[assessment.riskLevel] ?? '待评估'
-    const generatedAt = new Date().toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai' })
+    const generatedAt = new Date().toLocaleString('zh-CN', {
+        timeZone: 'Asia/Shanghai'
+    })
 
     const sortedEvents = [...events].sort((a, b) => {
         if (!a.date) return 1
@@ -64,6 +66,27 @@ export function generateHtmlReport(report: CompanyReport): string {
     const highlightsHtml = assessment.highlights.length
         ? assessment.highlights.map((h) => `<li>✅ ${h}</li>`).join('')
         : '<li>暂无明确优势信息</li>'
+
+    const searchRecordsHtml =
+        Array.isArray(report.searchRecords) && report.searchRecords.length
+            ? `
+            <div class="list-section">
+                <h4>🔍 搜索记录</h4>
+                <ul>
+                    ${report.searchRecords
+                        .map(
+                            (r: any) => `
+                        <li style="font-size:12px; margin-bottom:4px;">
+                            <span style="color:#64748b;">[${r.date || ''}]</span>
+                            <strong>${r.query || r.title || '无摘要'}</strong>: ${r.resultSummary || r.snippet || ''}
+                        </li>
+                    `
+                        )
+                        .join('')}
+                </ul>
+            </div>
+        `
+            : ''
 
     return `<!DOCTYPE html>
 <html lang="zh-CN">
@@ -154,9 +177,11 @@ export function generateHtmlReport(report: CompanyReport): string {
         <div class="score-label">风险指数 (0-100)</div>
         <div style="margin-top:12px; font-size:15px">
           合作建议：
-          ${assessment.recommended
-              ? '<span class="recommended-yes">✅ 建议合作</span>'
-              : '<span class="recommended-no">❌ 不建议合作</span>'}
+          ${
+              assessment.recommended
+                  ? '<span class="recommended-yes">✅ 建议合作</span>'
+                  : '<span class="recommended-no">❌ 不建议合作</span>'
+          }
         </div>
       </div>
       <div>
@@ -169,6 +194,7 @@ export function generateHtmlReport(report: CompanyReport): string {
           <h4>✅ 企业优势</h4>
           <ul>${highlightsHtml}</ul>
         </div>
+        ${searchRecordsHtml}
         <div class="suggestion-box">💡 ${assessment.suggestion}</div>
       </div>
     </div>

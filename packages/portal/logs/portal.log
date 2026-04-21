@@ -317,3 +317,125 @@
 
 [INFO] 2026-04-21T03:20:21.794Z [Registry] loaded default tools from E:\workspace\toolbox\tools.default.json
 [INFO] 2026-04-21T03:20:48.981Z [Registry] loaded default tools from E:\workspace\toolbox\tools.default.json
+[INFO] 2026-04-21T05:23:08.245Z [Registry] loaded default tools from E:\workspace\toolbox\tools.default.json
+[INFO] 2026-04-21T05:23:08.248Z [Proxy] 医保耗材目录检索 → /tool/fee-schedule → http://localhost:3001
+[INFO] 2026-04-21T05:23:08.249Z [Proxy] 企业信用智能查询 → /tool/company-credit → http://localhost:3002
+[INFO] 2026-04-21T05:23:08.263Z 
+🧰 工具箱门户已启动
+[INFO] 2026-04-21T05:23:08.264Z 📡 本机访问: http://localhost:3000
+[INFO] 2026-04-21T05:23:08.264Z 🌐 局域网:   http://172.26.32.1:3000
+[INFO] 2026-04-21T05:23:08.265Z 
+已注册工具: 4 个
+
+[INFO] 2026-04-21T05:23:21.816Z [Registry] loaded default tools from E:\workspace\toolbox\tools.default.json
+[INFO] 2026-04-21T05:28:15.602Z [Registry] loaded default tools from E:\workspace\toolbox\tools.default.json
+[INFO] 2026-04-21T05:28:15.607Z [Proxy] 医保耗材目录检索 → /tool/fee-schedule → http://localhost:3001
+[INFO] 2026-04-21T05:28:15.608Z [Proxy] 企业信用智能查询 → /tool/company-credit → http://localhost:3002
+[INFO] 2026-04-21T05:28:15.623Z 
+🧰 工具箱门户已启动
+[INFO] 2026-04-21T05:28:15.623Z 📡 本机访问: http://localhost:3000
+[INFO] 2026-04-21T05:28:15.624Z 🌐 局域网:   http://172.26.32.1:3000
+[INFO] 2026-04-21T05:28:15.624Z 
+已注册工具: 4 个
+
+[INFO] 2026-04-21T05:28:20.422Z [Registry] loaded default tools from E:\workspace\toolbox\tools.default.json
+[INFO] 2026-04-21T05:40:17.728Z [Registry] loaded default tools from E:\workspace\toolbox\tools.default.json
+[INFO] 2026-04-21T05:40:17.732Z [Proxy] 医保耗材目录检索 → /tool/fee-schedule → http://localhost:3001
+[INFO] 2026-04-21T05:40:17.732Z [Proxy] 企业信用智能查询 → /tool/company-credit → http://localhost:3002
+[INFO] 2026-04-21T05:40:17.746Z 
+🧰 工具箱门户已启动
+[INFO] 2026-04-21T05:40:17.746Z 📡 本机访问: http://localhost:3000
+[INFO] 2026-04-21T05:40:17.747Z 🌐 局域网:   http://172.26.32.1:3000
+[INFO] 2026-04-21T05:40:17.747Z 
+已注册工具: 4 个
+
+[INFO] 2026-04-21T05:40:21.461Z [Registry] loaded default tools from E:\workspace\toolbox\tools.default.json
+[INFO] 2026-04-21T06:32:54.292Z [Registry] loaded default tools from E:\workspace\toolbox\tools.default.json
+[INFO] 2026-04-21T06:32:54.295Z [Proxy] 医保耗材目录检索 → /tool/fee-schedule → http://localhost:3001
+[INFO] 2026-04-21T06:32:54.296Z [Proxy] 企业信用智能查询 → /tool/company-credit → http://localhost:3002
+[INFO] 2026-04-21T06:32:54.311Z 
+🧰 工具箱门户已启动
+[INFO] 2026-04-21T06:32:54.312Z 📡 本机访问: http://localhost:3000
+[INFO] 2026-04-21T06:32:54.312Z 🌐 局域网:   http://172.26.32.1:3000
+[INFO] 2026-04-21T06:32:54.313Z 
+已注册工具: 4 个
+
+[INFO] 2026-04-21T06:32:58.412Z [Registry] loaded default tools from E:\workspace\toolbox\tools.default.json
+[INFO] 2026-04-21T06:36:37.544Z [Registry] loaded default tools from E:\workspace\toolbox\tools.default.json
+[INFO] 2026-04-21T06:36:40.733Z [Registry] loaded default tools from E:\workspace\toolbox\tools.default.json
+[INFO] 2026-04-21T06:40:33.381Z [Registry] loaded default tools from E:\workspace\toolbox\tools.default.json
+[INFO] 2026-04-21T06:40:44.675Z [Registry] loaded default tools from E:\workspace\toolbox\tools.default.json
+[INFO] 2026-04-21T06:53:28.502Z [Registry] loaded default tools from E:\workspace\toolbox\tools.default.json
+[INFO] 2026-04-21T06:53:28.505Z [Proxy] 医保耗材目录检索 → /tool/fee-schedule → http://localhost:3001
+[INFO] 2026-04-21T06:53:28.508Z [Proxy] 企业信用智能查询 → /tool/company-credit → http://localhost:3002
+[INFO] 2026-04-21T06:53:28.522Z 
+🧰 工具箱门户已启动
+[INFO] 2026-04-21T06:53:28.522Z 📡 本机访问: http://localhost:3000
+[INFO] 2026-04-21T06:53:28.523Z 🌐 局域网:   http://172.26.32.1:3000
+[INFO] 2026-04-21T06:53:28.523Z 
+已注册工具: 4 个
+
+[INFO] 2026-04-21T06:53:38.651Z [Registry] loaded default tools from E:\workspace\toolbox\tools.default.json
+[INFO] 2026-04-21T06:58:23.221Z [Registry] loaded default tools from E:\workspace\toolbox\tools.default.json
+[INFO] 2026-04-21T06:58:26.278Z [Registry] loaded default tools from E:\workspace\toolbox\tools.default.json
+[INFO] 2026-04-21T07:00:29.535Z [Registry] loaded default tools from E:\workspace\toolbox\tools.default.json
+[INFO] 2026-04-21T07:02:03.231Z [Registry] loaded default tools from E:\workspace\toolbox\tools.default.json
+[INFO] 2026-04-21T07:21:02.718Z [Registry] loaded default tools from E:\workspace\toolbox\tools.default.json
+[INFO] 2026-04-21T07:21:02.721Z [Proxy] 医保耗材目录检索 → /tool/fee-schedule → http://localhost:3001
+[INFO] 2026-04-21T07:21:02.722Z [Proxy] 企业信用智能查询 → /tool/company-credit → http://localhost:3002
+[INFO] 2026-04-21T07:21:02.738Z 
+🧰 工具箱门户已启动
+[INFO] 2026-04-21T07:21:02.738Z 📡 本机访问: http://localhost:3000
+[INFO] 2026-04-21T07:21:02.739Z 🌐 局域网:   http://172.26.32.1:3000
+[INFO] 2026-04-21T07:21:02.739Z 
+已注册工具: 4 个
+
+[INFO] 2026-04-21T07:21:08.693Z [Registry] loaded default tools from E:\workspace\toolbox\tools.default.json
+[INFO] 2026-04-21T07:29:40.615Z [Registry] loaded default tools from E:\workspace\toolbox\tools.default.json
+[INFO] 2026-04-21T07:29:40.619Z [Proxy] 医保耗材目录检索 → /tool/fee-schedule → http://localhost:3001
+[INFO] 2026-04-21T07:29:40.620Z [Proxy] 企业信用智能查询 → /tool/company-credit → http://localhost:3002
+[INFO] 2026-04-21T07:29:40.633Z 
+🧰 工具箱门户已启动
+[INFO] 2026-04-21T07:29:40.634Z 📡 本机访问: http://localhost:3000
+[INFO] 2026-04-21T07:29:40.634Z 🌐 局域网:   http://172.26.32.1:3000
+[INFO] 2026-04-21T07:29:40.635Z 
+已注册工具: 4 个
+
+[INFO] 2026-04-21T07:29:44.153Z [Registry] loaded default tools from E:\workspace\toolbox\tools.default.json
+[INFO] 2026-04-21T07:32:13.099Z [Registry] loaded default tools from E:\workspace\toolbox\tools.default.json
+[INFO] 2026-04-21T07:32:13.103Z [Proxy] 医保耗材目录检索 → /tool/fee-schedule → http://localhost:3001
+[INFO] 2026-04-21T07:32:13.103Z [Proxy] 企业信用智能查询 → /tool/company-credit → http://localhost:3002
+[ERROR] 2026-04-21T07:32:13.115Z [Portal] 未捕获异常:
+[INFO] 2026-04-21T07:33:12.438Z [Registry] loaded default tools from E:\workspace\toolbox\tools.default.json
+[INFO] 2026-04-21T07:33:12.444Z [Proxy] 医保耗材目录检索 → /tool/fee-schedule → http://localhost:3001
+[INFO] 2026-04-21T07:33:12.444Z [Proxy] 企业信用智能查询 → /tool/company-credit → http://localhost:3002
+[INFO] 2026-04-21T07:33:12.459Z 
+🧰 工具箱门户已启动
+[INFO] 2026-04-21T07:33:12.459Z 📡 本机访问: http://localhost:3000
+[INFO] 2026-04-21T07:33:12.460Z 🌐 局域网:   http://172.26.32.1:3000
+[INFO] 2026-04-21T07:33:12.460Z 
+已注册工具: 4 个
+
+[INFO] 2026-04-21T07:33:25.564Z [Registry] loaded default tools from E:\workspace\toolbox\tools.default.json
+[INFO] 2026-04-21T07:33:25.569Z [Proxy] 医保耗材目录检索 → /tool/fee-schedule → http://localhost:3001
+[INFO] 2026-04-21T07:33:25.569Z [Proxy] 企业信用智能查询 → /tool/company-credit → http://localhost:3002
+[INFO] 2026-04-21T07:33:25.583Z 
+🧰 工具箱门户已启动
+[INFO] 2026-04-21T07:33:25.583Z 📡 本机访问: http://localhost:3000
+[INFO] 2026-04-21T07:33:25.584Z 🌐 局域网:   http://172.26.32.1:3000
+[INFO] 2026-04-21T07:33:25.584Z 
+已注册工具: 4 个
+
+[INFO] 2026-04-21T07:33:40.523Z [Registry] loaded default tools from E:\workspace\toolbox\tools.default.json
+[INFO] 2026-04-21T07:33:40.526Z [Proxy] 医保耗材目录检索 → /tool/fee-schedule → http://localhost:3001
+[INFO] 2026-04-21T07:33:40.527Z [Proxy] 企业信用智能查询 → /tool/company-credit → http://localhost:3002
+[INFO] 2026-04-21T07:33:40.542Z 
+🧰 工具箱门户已启动
+[INFO] 2026-04-21T07:33:40.542Z 📡 本机访问: http://localhost:3000
+[INFO] 2026-04-21T07:33:40.542Z 🌐 局域网:   http://172.26.32.1:3000
+[INFO] 2026-04-21T07:33:40.543Z 
+已注册工具: 4 个
+
+[INFO] 2026-04-21T07:33:44.789Z [Registry] loaded default tools from E:\workspace\toolbox\tools.default.json
+[INFO] 2026-04-21T07:40:17.968Z [Registry] loaded default tools from E:\workspace\toolbox\tools.default.json
+[INFO] 2026-04-21T07:40:24.541Z [Registry] loaded default tools from E:\workspace\toolbox\tools.default.json

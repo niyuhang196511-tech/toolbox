@@ -69,6 +69,12 @@ export interface CoopAssessment {
     complianceNotes?: string[]
 }
 
+export interface SearchRecord {
+    date: string
+    query: string
+    resultSummary?: string
+}
+
 export interface CompanyReport {
     id?: number
     creditCode: string
@@ -78,6 +84,8 @@ export interface CompanyReport {
     searchProvider: string
     /** 搜索到的真实网页引用数量（0 表示无真实引用，结果可能不准确） */
     citationCount?: number
+    /** 搜索记录列表 */
+    searchRecords?: SearchRecord[]
     createdAt: string
     updatedAt: string
 }

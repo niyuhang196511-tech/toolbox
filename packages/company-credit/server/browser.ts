@@ -178,25 +178,31 @@ async function getBrowser(proxyServer?: string): Promise<BrowserContext> {
 
     console.log('[Browser] 正在启动 Chromium（持久化上下文）…')
 
+    // 开启详细的诊断记录
+    console.log('[System] 搜索诊断模式已开启，将自动保存风控快照数据。')
+    process.env.SEARCH_DIAGNOSTICS = 'true'
+    process.env.SEARCH_DIAGNOSTICS_DIR = path.join(__dirname, '../data/diagnostics')
+
     const launchArgs = [
         '--disable-blink-features=AutomationControlled',
         '--no-sandbox',
         '--disable-setuid-sandbox',
         '--disable-dev-shm-usage',
         '--disable-gpu',
-        '--lang=zh-CN,zh'
+        '--lang=zh-CN,zh',
+        '--ignore-certificate-errors'
     ]
 
     // 显式禁用代理，避免被持久化 profile 或系统代理污染。
     // 注释掉该段逻辑，使无头浏览器可以继承系统的代理设置（如科学上网环境），以正常访问 Google。
-    // if (!proxy) {
-    //     launchArgs.push('--no-proxy-server', '--proxy-server=direct://', '--proxy-bypass-list=*')
-    // }
+
+    // 如果没有明确通过环境变量传入，尝试读取本地常用的代理设置
+    const effectiveProxy = proxy || process.env.HTTPS_PROXY || process.env.HTTP_PROXY || 'http://127.0.0.1:7890'; // 7890 是常见代理端口
 
     context = await chromium.launchPersistentContext(PROFILE_DIR, {
         headless: true,
         args: launchArgs,
-        proxy: proxy ? { server: proxy } : undefined,
+        proxy: effectiveProxy ? { server: effectiveProxy } : undefined,
         userAgent: UA,
         viewport: { width: 1366, height: 768 },
         locale: 'zh-CN',
