@@ -87,7 +87,7 @@ async function searchPhase(
     const verifiedInfo = await extractCompanyInfo(creditCode, companyName, identifyResults)
     const nameForQuery = verifiedInfo.name !== '未知企业' ? verifiedInfo.name : companyName
 
-    progress(`验证完成，开始百度深度搜索（15个维度）…`)
+    progress(`验证完成，开始多引擎深度搜索（15个维度）…`)
 
     const deepQueries = buildDeepQueries(creditCode, nameForQuery)
     progress(`正在搜索：工商、处罚、司法、异常、资质、舆情、招投标、股权、税务、产品、官网、知产、许可、年报、招聘…`)
@@ -182,11 +182,9 @@ app.get('/api/company/:code/search', async (req, res) => {
         res.setHeader('Connection', 'keep-alive')
         res.flushHeaders()
 
-        let closed = false
-        req.on('close', () => { closed = true })
         const sendEvent = (data: unknown) => {
-            if (!closed && !res.writableEnded) {
-                try { res.write(`data: ${JSON.stringify(data)}\n\n`) } catch { closed = true }
+            if (!res.writableEnded) {
+                try { res.write(`data: ${JSON.stringify(data)}\n\n`) } catch { /* 连接已断，忽略 */ }
             }
         }
 
@@ -194,7 +192,7 @@ app.get('/api/company/:code/search', async (req, res) => {
             sendEvent({ type: 'progress', message: msg })
         })
         sendEvent({ type: 'search_done', results, companyInfo })
-        if (!closed) res.end()
+        if (!res.writableEnded) res.end()
     } catch (err) {
         console.error('/api/company/search 错误:', err)
         if (useSSE) {
@@ -253,11 +251,9 @@ app.post('/api/company/:code/analyze', async (req, res) => {
         res.setHeader('Connection', 'keep-alive')
         res.flushHeaders()
 
-        let closed = false
-        req.on('close', () => { closed = true })
         const sendEvent = (data: unknown) => {
-            if (!closed && !res.writableEnded) {
-                try { res.write(`data: ${JSON.stringify(data)}\n\n`) } catch { closed = true }
+            if (!res.writableEnded) {
+                try { res.write(`data: ${JSON.stringify(data)}\n\n`) } catch { /* 连接已断，忽略 */ }
             }
         }
 
@@ -269,12 +265,21 @@ app.post('/api/company/:code/analyze', async (req, res) => {
                 sendEvent({ type: 'progress', message: msg })
             })
             clearInterval(heartbeat)
-            const database = await ensureDb()
-            const existing = getReportByCode(database, code)
-            if (existing) updateReport(database, report)
-            else saveReport(database, report)
+            // 先把结果发给前端，再保存 DB——避免 DB 写磁盘耗时阻塞 done 事件
+            console.log(`[Server] 发送 done 事件 (writableEnded=${res.writableEnded})`)
             sendEvent({ type: 'done', report, fromCache: false })
-            if (!closed) res.end()
+            if (!res.writableEnded) res.end()
+            console.log('[Server] 响应已关闭')
+            // DB 保存在响应已结束后异步进行，错误只记录不影响前端
+            try {
+                const database = await ensureDb()
+                const existing = getReportByCode(database, code)
+                if (existing) updateReport(database, report)
+                else saveReport(database, report)
+                console.log('[Server] DB 保存成功')
+            } catch (dbErr) {
+                console.error('[Server] DB 保存失败（不影响前端）:', dbErr)
+            }
         } catch (innerErr) {
             clearInterval(heartbeat)
             throw innerErr

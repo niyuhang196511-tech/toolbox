@@ -4,11 +4,12 @@
     "description": "企业信用智能查询工具 — 通过统一社会信用代码查询企业详情、风险事件及合作评估",
     "type": "module",
     "scripts": {
-        "dev": "concurrently -k -n \"vite,server\" -c \"cyan,yellow\" \"vite\" \"node --watch --import tsx/esm server/index.ts\"",
+        "dev": "concurrently -k -n \"vite,server\" -c \"cyan,yellow\" \"vite\" \"node --watch --watch-path=server --watch-path=.env --import tsx/esm server/index.ts\"",
         "dev:frontend": "vite",
-        "dev:backend": "node --watch --import tsx/esm server/index.ts",
+        "dev:backend": "node --watch --watch-path=server --watch-path=.env --import tsx/esm server/index.ts",
         "build": "vite build",
-        "start": "node --import tsx/esm server/index.ts"
+        "start": "node --import tsx/esm server/index.ts",
+        "test": "node --import tsx/esm --test \"tests/**/*.test.ts\""
     },
     "dependencies": {
         "dotenv": "^16.4.5",

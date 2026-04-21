@@ -102,7 +102,7 @@ export function buildDeepQueries(
 
 /**
  * 执行深度搜索
- * 每条查询使用百度 + 必应双引擎并行，所有查询串行执行
+ * 每条查询使用配置化多引擎并行（百度/Bing/Google），所有查询串行执行
  * （串行是为了避免触发搜索引擎反爬机制）
  */
 export async function runSearch(

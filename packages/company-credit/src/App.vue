@@ -7,8 +7,8 @@ import CompanyProfile from './components/CompanyProfile.vue'
 import RiskTimeline from './components/RiskTimeline.vue'
 import CoopAssessment from './components/CoopAssessment.vue'
 import ReportExport from './components/ReportExport.vue'
+import { consumeSSEStream } from './utils/sse'
 
-// ─── 状态 ────────────────────────────────────────────────────────────────────
 type Phase = 'idle' | 'searching' | 'reviewing' | 'analyzing' | 'done'
 
 const phase = ref<Phase>('idle')
@@ -19,23 +19,21 @@ const history = ref<HistoryItem[]>([])
 const progressMsg = ref('')
 const progressLog = ref<string[]>([])
 
-// 两阶段中间状态
 const searchResults = ref<SearchResult[]>([])
 const pendingCompanyInfo = ref<CompanyBasicInfo | null>(null)
 const pendingCode = ref('')
 const pendingName = ref('')
 
-const loading = ref(false)  // 兼容子组件 :loading 绑定
+const loading = ref(false)
+const ANALYZE_NO_PROGRESS_TIMEOUT_MS = 120_000
 
-// ─── 历史记录 ─────────────────────────────────────────────────────────────────
 async function loadHistory() {
     try {
-        const r = await fetch(`${import.meta.env.BASE_URL}api/history`).then((r) => r.json())
+        const r = await fetch(`${import.meta.env.BASE_URL}api/history`).then((resp) => resp.json())
         history.value = r.history ?? []
     } catch { /* silent */ }
 }
 
-// ─── SSE 辅助 ────────────────────────────────────────────────────────────────
 function resetState() {
     error.value = ''
     report.value = null
@@ -45,7 +43,13 @@ function resetState() {
     pendingCompanyInfo.value = null
 }
 
-/** 阶段一：搜索（SSE） */
+function setFlowError(next: Phase, msg: string) {
+    error.value = msg
+    phase.value = next
+    loading.value = false
+    progressMsg.value = ''
+}
+
 function handleSearch(code: string, name: string) {
     resetState()
     phase.value = 'searching'
@@ -59,60 +63,45 @@ function handleSearch(code: string, name: string) {
         .then(async (res) => {
             if (!res.ok || !res.body) {
                 const data = await res.json().catch(() => ({ error: '请求失败' }))
-                error.value = data.error ?? '请求失败'
-                phase.value = 'idle'
-                loading.value = false
+                setFlowError('idle', data.error ?? '请求失败')
                 return
             }
 
-            const reader = res.body.getReader()
-            const decoder = new TextDecoder()
-            let buffer = ''
+            let terminalReceived = false
+            await consumeSSEStream(res, (raw) => {
+                try {
+                    const evt = JSON.parse(raw) as {
+                        type: 'progress' | 'search_done' | 'error'
+                        message?: string
+                        results?: SearchResult[]
+                        companyInfo?: CompanyBasicInfo
+                    }
+                    if (evt.type === 'progress') {
+                        progressMsg.value = evt.message ?? ''
+                        progressLog.value.push(evt.message ?? '')
+                    } else if (evt.type === 'search_done') {
+                        terminalReceived = true
+                        searchResults.value = evt.results ?? []
+                        pendingCompanyInfo.value = evt.companyInfo ?? null
+                        phase.value = 'reviewing'
+                        loading.value = false
+                        progressMsg.value = ''
+                    } else if (evt.type === 'error') {
+                        terminalReceived = true
+                        setFlowError('idle', evt.message ?? '搜索失败')
+                    }
+                } catch { /* ignore malformed event */ }
+            })
 
-            while (true) {
-                const { value, done } = await reader.read()
-                if (done) break
-                buffer += decoder.decode(value, { stream: true })
-                const lines = buffer.split('\n')
-                buffer = lines.pop() ?? ''
-
-                for (const line of lines) {
-                    if (!line.startsWith('data: ')) continue
-                    try {
-                        const evt = JSON.parse(line.slice(6)) as {
-                            type: 'progress' | 'search_done' | 'error'
-                            message?: string
-                            results?: SearchResult[]
-                            companyInfo?: CompanyBasicInfo
-                        }
-                        if (evt.type === 'progress') {
-                            progressMsg.value = evt.message ?? ''
-                            progressLog.value.push(evt.message ?? '')
-                        } else if (evt.type === 'search_done') {
-                            searchResults.value = evt.results ?? []
-                            pendingCompanyInfo.value = evt.companyInfo ?? null
-                            phase.value = 'reviewing'
-                            loading.value = false
-                            progressMsg.value = ''
-                        } else if (evt.type === 'error') {
-                            error.value = evt.message ?? '搜索失败'
-                            phase.value = 'idle'
-                            loading.value = false
-                            progressMsg.value = ''
-                        }
-                    } catch { /* ignore */ }
-                }
+            if (!terminalReceived) {
+                setFlowError('idle', '连接提前结束，请重试')
             }
         })
         .catch(() => {
-            error.value = '网络错误，请检查服务是否启动'
-            phase.value = 'idle'
-            loading.value = false
-            progressMsg.value = ''
+            setFlowError('idle', '网络错误，请检查服务是否启动')
         })
 }
 
-/** 阶段二：AI 分析（SSE） */
 function handleConfirmAnalysis(filteredResults: SearchResult[]) {
     phase.value = 'analyzing'
     loading.value = true
@@ -121,78 +110,95 @@ function handleConfirmAnalysis(filteredResults: SearchResult[]) {
     error.value = ''
 
     const url = `${import.meta.env.BASE_URL}api/company/${pendingCode.value}/analyze?name=${encodeURIComponent(pendingName.value)}&stream=1`
+    const controller = new AbortController()
 
     fetch(url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ results: filteredResults })
+        body: JSON.stringify({ results: filteredResults }),
+        signal: controller.signal
     })
         .then(async (res) => {
             if (!res.ok || !res.body) {
                 const data = await res.json().catch(() => ({ error: '分析失败' }))
-                error.value = data.error ?? '分析失败'
-                phase.value = 'reviewing'
-                loading.value = false
+                setFlowError('reviewing', data.error ?? '分析失败')
                 return
             }
 
-            const reader = res.body.getReader()
-            const decoder = new TextDecoder()
-            let buffer = ''
+            let terminalReceived = false
+            let timeoutTriggered = false
+            let watchdog: ReturnType<typeof setTimeout> | null = null
 
-            while (true) {
-                const { value, done } = await reader.read()
-                if (done) break
-                buffer += decoder.decode(value, { stream: true })
-                const lines = buffer.split('\n')
-                buffer = lines.pop() ?? ''
-
-                for (const line of lines) {
-                    if (!line.startsWith('data: ')) continue
-                    try {
-                        const evt = JSON.parse(line.slice(6)) as {
-                            type: 'progress' | 'done' | 'error' | 'heartbeat'
-                            message?: string
-                            report?: CompanyReport
-                            fromCache?: boolean
-                        }
-                        if (evt.type === 'heartbeat') continue
-                        if (evt.type === 'progress') {
-                            progressMsg.value = evt.message ?? ''
-                            progressLog.value.push(evt.message ?? '')
-                        } else if (evt.type === 'done') {
-                            report.value = evt.report ?? null
-                            fromCache.value = evt.fromCache ?? false
-                            phase.value = 'done'
-                            loading.value = false
-                            progressMsg.value = ''
-                            loadHistory()
-                        } else if (evt.type === 'error') {
-                            error.value = evt.message ?? '分析失败'
-                            phase.value = 'reviewing'
-                            loading.value = false
-                            progressMsg.value = ''
-                        }
-                    } catch { /* ignore */ }
+            const clearWatchdog = () => {
+                if (watchdog) {
+                    clearTimeout(watchdog)
+                    watchdog = null
                 }
             }
+            const resetWatchdog = () => {
+                clearWatchdog()
+                watchdog = setTimeout(() => {
+                    timeoutTriggered = true
+                    terminalReceived = true
+                    controller.abort()
+                    setFlowError(
+                        'reviewing',
+                        `分析超时（${ANALYZE_NO_PROGRESS_TIMEOUT_MS / 1000}秒无进展），请重试`
+                    )
+                }, ANALYZE_NO_PROGRESS_TIMEOUT_MS)
+            }
+
+            resetWatchdog()
+            await consumeSSEStream(res, (raw) => {
+                if (timeoutTriggered) return
+                try {
+                    const evt = JSON.parse(raw) as {
+                        type: 'progress' | 'done' | 'error' | 'heartbeat'
+                        message?: string
+                        report?: CompanyReport
+                        fromCache?: boolean
+                    }
+                    resetWatchdog()
+                    if (evt.type === 'heartbeat') return
+
+                    if (evt.type === 'progress') {
+                        progressMsg.value = evt.message ?? ''
+                        progressLog.value.push(evt.message ?? '')
+                    } else if (evt.type === 'done') {
+                        terminalReceived = true
+                        clearWatchdog()
+                        report.value = evt.report ?? null
+                        fromCache.value = evt.fromCache ?? false
+                        phase.value = 'done'
+                        loading.value = false
+                        progressMsg.value = ''
+                        loadHistory()
+                    } else if (evt.type === 'error') {
+                        terminalReceived = true
+                        clearWatchdog()
+                        setFlowError('reviewing', evt.message ?? '分析失败')
+                    }
+                } catch { /* ignore malformed event */ }
+            })
+
+            clearWatchdog()
+            if (!terminalReceived && !timeoutTriggered) {
+                setFlowError('reviewing', '连接提前结束，请重试')
+            }
         })
-        .catch(() => {
-            error.value = '网络错误，请检查服务是否启动'
-            phase.value = 'reviewing'
-            loading.value = false
-            progressMsg.value = ''
+        .catch((err: unknown) => {
+            const isAbort = err instanceof DOMException && err.name === 'AbortError'
+            if (isAbort) return
+            setFlowError('reviewing', '网络错误，请检查服务是否启动')
         })
 }
 
-/** 取消审核，回到 idle */
 function handleCancelReview() {
     resetState()
     phase.value = 'idle'
     loading.value = false
 }
 
-/** 点击历史记录 → 读缓存（原有 GET /api/company/:code 流程） */
 function handleSearchFromCache(code: string, name: string) {
     resetState()
     phase.value = 'searching'
@@ -203,53 +209,44 @@ function handleSearchFromCache(code: string, name: string) {
         .then(async (res) => {
             if (!res.ok || !res.body) {
                 const data = await res.json().catch(() => ({ error: '请求失败' }))
-                error.value = data.error ?? '请求失败'
-                phase.value = 'idle'
-                loading.value = false
+                setFlowError('idle', data.error ?? '请求失败')
                 return
             }
-            const reader = res.body.getReader()
-            const decoder = new TextDecoder()
-            let buffer = ''
-            while (true) {
-                const { value, done } = await reader.read()
-                if (done) break
-                buffer += decoder.decode(value, { stream: true })
-                const lines = buffer.split('\n')
-                buffer = lines.pop() ?? ''
-                for (const line of lines) {
-                    if (!line.startsWith('data: ')) continue
-                    try {
-                        const evt = JSON.parse(line.slice(6)) as {
-                            type: 'progress' | 'done' | 'error' | 'heartbeat'
-                            message?: string
-                            report?: CompanyReport
-                            fromCache?: boolean
-                        }
-                        if (evt.type === 'heartbeat') continue
-                        if (evt.type === 'progress') {
-                            progressMsg.value = evt.message ?? ''
-                            progressLog.value.push(evt.message ?? '')
-                        } else if (evt.type === 'done') {
-                            report.value = evt.report ?? null
-                            fromCache.value = evt.fromCache ?? false
-                            phase.value = 'done'
-                            loading.value = false
-                            progressMsg.value = ''
-                        } else if (evt.type === 'error') {
-                            error.value = evt.message ?? '查询失败'
-                            phase.value = 'idle'
-                            loading.value = false
-                            progressMsg.value = ''
-                        }
-                    } catch { /* ignore */ }
-                }
+
+            let terminalReceived = false
+            await consumeSSEStream(res, (raw) => {
+                try {
+                    const evt = JSON.parse(raw) as {
+                        type: 'progress' | 'done' | 'error' | 'heartbeat'
+                        message?: string
+                        report?: CompanyReport
+                        fromCache?: boolean
+                    }
+                    if (evt.type === 'heartbeat') return
+
+                    if (evt.type === 'progress') {
+                        progressMsg.value = evt.message ?? ''
+                        progressLog.value.push(evt.message ?? '')
+                    } else if (evt.type === 'done') {
+                        terminalReceived = true
+                        report.value = evt.report ?? null
+                        fromCache.value = evt.fromCache ?? false
+                        phase.value = 'done'
+                        loading.value = false
+                        progressMsg.value = ''
+                    } else if (evt.type === 'error') {
+                        terminalReceived = true
+                        setFlowError('idle', evt.message ?? '查询失败')
+                    }
+                } catch { /* ignore malformed event */ }
+            })
+
+            if (!terminalReceived) {
+                setFlowError('idle', '连接提前结束，请重试')
             }
         })
         .catch(() => {
-            error.value = '网络错误，请检查服务是否启动'
-            phase.value = 'idle'
-            loading.value = false
+            setFlowError('idle', '网络错误，请检查服务是否启动')
         })
 }
 

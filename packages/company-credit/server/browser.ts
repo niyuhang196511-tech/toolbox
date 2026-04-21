@@ -2,23 +2,16 @@
  * Playwright 无头浏览器管理器
  * 采用单例模式，懒初始化，进程退出时自动清理。
  *
- * 反爬策略：
- *  - 持久化上下文（launchPersistentContext）：保留 Cookie / session，更像真实用户
- *  - 无代理：避免数据中心 IP 被搜索引擎识别为机器人
- *  - 随机鼠标移动 + 滚轮模拟人工行为
- *  - 检测空结果 / 风控页面并警告
- *
  * 搜索策略：
- *  1. searchBaidu()         → 在 www.baidu.com 搜索，提取结果列表（主搜索引擎）
- *  2. searchBothEngines()   → 调用 searchBaidu，统一入口保留向后兼容
- *  3. scrapeAiqicha()       → 在 aiqicha.baidu.com 搜索，提取注册信息卡片
+ *  1. searchBaidu() / searchBing() / searchGoogle()
+ *  2. searchBothEngines() 聚合多引擎结果（降级继续）
+ *  3. scrapeAiqicha() 提取注册信息卡片
  */
 import path from 'path'
 import { fileURLToPath } from 'url'
 import { chromium, type BrowserContext } from 'playwright'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
-// 浏览器持久化 profile 目录（保留 Cookie / localStorage，增加真实性）
 const PROFILE_DIR = path.join(__dirname, '../data/browser-profile')
 
 export interface BrowserSearchResult {
@@ -28,31 +21,108 @@ export interface BrowserSearchResult {
     source?: string
 }
 
+export type SearchEngine = 'baidu' | 'bing' | 'google'
+
+interface SearchEngineConfig {
+    engines: SearchEngine[]
+    timeoutMs: number
+    maxResultsPerEngine: number
+    proxyServer?: string
+}
+
+const DEFAULT_ENGINES: SearchEngine[] = ['baidu', 'bing', 'google']
+const DEFAULT_TIMEOUT_MS = 12_000
+const DEFAULT_MAX_RESULTS_PER_ENGINE = 8
+type BrowserPage = Awaited<ReturnType<BrowserContext['newPage']>>
+
 // ─── 单例 ────────────────────────────────────────────────────────────────────
 
 let context: BrowserContext | null = null
+let contextProxyServer = ''
 
 const UA =
     'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 ' +
     '(KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36'
 
-async function getBrowser(): Promise<BrowserContext> {
-    if (context) return context
+function parsePositiveInt(value: string | undefined, fallback: number): number {
+    const num = Number.parseInt(value ?? '', 10)
+    return Number.isFinite(num) && num > 0 ? num : fallback
+}
+
+export function getSearchEngineConfig(
+    env: NodeJS.ProcessEnv = process.env
+): SearchEngineConfig {
+    const enginesRaw = (env.SEARCH_ENGINES ?? '').trim().toLowerCase()
+    const parsed = enginesRaw
+        ? enginesRaw
+              .split(',')
+              .map((s) => s.trim())
+              .filter((s): s is SearchEngine =>
+                  s === 'baidu' || s === 'bing' || s === 'google'
+              )
+        : []
+
+    const uniqueEngines = Array.from(
+        new Set(parsed.length > 0 ? parsed : DEFAULT_ENGINES)
+    )
+
+    const timeoutMs = Math.max(
+        1_000,
+        Math.min(
+            120_000,
+            parsePositiveInt(env.SEARCH_ENGINE_TIMEOUT_MS, DEFAULT_TIMEOUT_MS)
+        )
+    )
+    const maxResultsPerEngine = Math.max(
+        1,
+        Math.min(
+            20,
+            parsePositiveInt(
+                env.SEARCH_MAX_RESULTS_PER_ENGINE,
+                DEFAULT_MAX_RESULTS_PER_ENGINE
+            )
+        )
+    )
+
+    const proxyServer = (env.SEARCH_PROXY_SERVER ?? '').trim() || undefined
+
+    return {
+        engines: uniqueEngines as SearchEngine[],
+        timeoutMs,
+        maxResultsPerEngine,
+        proxyServer
+    }
+}
+
+async function getBrowser(proxyServer?: string): Promise<BrowserContext> {
+    const proxy = proxyServer?.trim() ?? ''
+    if (context && contextProxyServer === proxy) return context
+
+    if (context) {
+        await context.close().catch(() => null)
+        context = null
+    }
 
     console.log('[Browser] 正在启动 Chromium（持久化上下文）…')
 
-    // 使用持久化上下文：Cookie/session 跨次搜索保留，更像真实用户
-    // 注意：不设置 proxy，避免数据中心 IP 被识别为机器人
+    const launchArgs = [
+        '--disable-blink-features=AutomationControlled',
+        '--no-sandbox',
+        '--disable-setuid-sandbox',
+        '--disable-dev-shm-usage',
+        '--disable-gpu',
+        '--lang=zh-CN,zh'
+    ]
+
+    // 显式禁用代理，避免被持久化 profile 或系统代理污染。
+    if (!proxy) {
+        launchArgs.push('--no-proxy-server', '--proxy-server=direct://', '--proxy-bypass-list=*')
+    }
+
     context = await chromium.launchPersistentContext(PROFILE_DIR, {
         headless: true,
-        args: [
-            '--disable-blink-features=AutomationControlled',
-            '--no-sandbox',
-            '--disable-setuid-sandbox',
-            '--disable-dev-shm-usage',
-            '--disable-gpu',
-            '--lang=zh-CN,zh'
-        ],
+        args: launchArgs,
+        proxy: proxy ? { server: proxy } : undefined,
         userAgent: UA,
         viewport: { width: 1366, height: 768 },
         locale: 'zh-CN',
@@ -61,11 +131,10 @@ async function getBrowser(): Promise<BrowserContext> {
             'Accept-Language': 'zh-CN,zh;q=0.9,en;q=0.8'
         }
     })
+    contextProxyServer = proxy
 
-    // 注入：移除 navigator.webdriver 标志，防止被 JS 检测
     await context.addInitScript(() => {
         Object.defineProperty(navigator, 'webdriver', { get: () => undefined })
-        // 模拟真实 Chrome 插件列表（不为空）
         Object.defineProperty(navigator, 'plugins', {
             get: () => [1, 2, 3, 4, 5]
         })
@@ -82,94 +151,249 @@ function randomDelay(min = 800, max = 2000) {
     )
 }
 
-// ─── 百度搜索 ─────────────────────────────────────────────────────────────────
+function dedupeResults(results: BrowserSearchResult[]): BrowserSearchResult[] {
+    const seen = new Set<string>()
+    const merged: BrowserSearchResult[] = []
 
-/**
- * 在 www.baidu.com 搜索 query，返回搜索结果列表
- * 每次调用会创建新 Page，完成后关闭，保持浏览器上下文复用
- */
-export async function searchBaidu(
-    query: string
+    for (const item of results) {
+        const key =
+            item.url?.trim().toLowerCase() ||
+            `${item.title.trim().toLowerCase()}::${item.snippet
+                .trim()
+                .toLowerCase()}`
+        if (!key || seen.has(key)) continue
+        seen.add(key)
+        merged.push(item)
+    }
+
+    return merged
+}
+
+async function collectBySelectors(
+    query: string,
+    source: SearchEngine,
+    targetUrl: string,
+    selectors: {
+        root: string
+        title: string
+        snippet: string
+        blockTitleIncludes?: string[]
+    },
+    maxResults: number,
+    proxyServer?: string,
+    timeoutMs = DEFAULT_TIMEOUT_MS
 ): Promise<BrowserSearchResult[]> {
-    const ctx = await getBrowser()
-    const page = await ctx.newPage()
+    const pageRef: { current: BrowserPage | null } = { current: null }
+    let timer: ReturnType<typeof setTimeout> | null = null
 
     try {
-        const url = `https://www.baidu.com/s?wd=${encodeURIComponent(query)}&rn=10&ie=utf-8`
-        await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 20_000 })
-        await randomDelay(800, 1800)
+        const task = (async () => {
+            const ctx = await getBrowser(proxyServer)
+            pageRef.current = await ctx.newPage()
+            const page = pageRef.current
 
-        // 检测是否遇到验证码页面
-        const title = await page.title()
-        if (title.includes('百度安全验证') || title.includes('访问异常')) {
-            console.warn('[Browser] 百度返回验证码页面，跳过本条查询')
-            return []
-        }
+            await page.goto(targetUrl, { waitUntil: 'domcontentloaded', timeout: 20_000 })
+            await randomDelay(700, 1500)
 
-        // 等待搜索结果容器出现
-        await page
-            .waitForSelector('#content_left', { timeout: 10_000 })
-            .catch(() => null)
+            const title = await page.title()
+            const blockedKeywords =
+                selectors.blockTitleIncludes ?? ['验证码', '安全验证', 'unusual traffic']
+            if (blockedKeywords.some((k) => title.toLowerCase().includes(k.toLowerCase()))) {
+                console.warn(`[Browser] ${source} 返回风控/验证页面，跳过当前查询`)
+                return [] as BrowserSearchResult[]
+            }
 
-        const results = await page.evaluate(() => {
-            const items: Array<{
-                title: string
-                url: string
-                snippet: string
-            }> = []
+            await page.waitForSelector(selectors.root, { timeout: 8_000 }).catch(() => null)
 
-            // 百度搜索结果通用选择器：.result 或 .c-container（不同版本用不同类名）
-            const containers = document.querySelectorAll(
-                '#content_left .result, #content_left .c-container'
+            const results = await page.evaluate(
+                ({ selectors, maxResults }) => {
+                    const items: Array<{
+                        title: string
+                        url: string
+                        snippet: string
+                    }> = []
+
+                    const roots = Array.from(document.querySelectorAll(selectors.root))
+                    for (const el of roots) {
+                        if (items.length >= maxResults) break
+
+                        const anchor = el.querySelector<HTMLAnchorElement>(selectors.title)
+                        const titleText = anchor?.innerText?.trim() ?? ''
+                        const href = anchor?.href?.trim() ?? ''
+                        if (!titleText || !href || href.startsWith('javascript')) continue
+
+                        const snippetText =
+                            el.querySelector<HTMLElement>(selectors.snippet)?.innerText?.trim() ?? ''
+                        items.push({
+                            title: titleText,
+                            url: href,
+                            snippet: snippetText
+                        })
+                    }
+
+                    return items
+                },
+                { selectors, maxResults }
             )
 
-            containers.forEach((el) => {
-                // 标题 + URL
-                const anchor = el.querySelector<HTMLAnchorElement>('h3 a, .t a')
-                if (!anchor) return
+            console.log(
+                `[Browser] ${source} 搜索"${query.slice(0, 40)}"→ ${results.length} 条结果`
+            )
+            return results.map((r) => ({ ...r, source }))
+        })()
 
-                const titleText = anchor.innerText?.trim() ?? ''
-                const href = anchor.href ?? ''
-
-                // 摘要：多个可能的类名
-                const abstractEl = el.querySelector(
-                    '.c-abstract, .c-span9, .c-color-text, [class*="abstract"], [class*="content"]'
-                )
-                const snippetText =
-                    (abstractEl as HTMLElement | null)?.innerText?.trim() ?? ''
-
-                if (titleText && href && !href.startsWith('javascript')) {
-                    items.push({
-                        title: titleText,
-                        url: href,
-                        snippet: snippetText
-                    })
-                }
+        const timed = await Promise.race<BrowserSearchResult[]>([
+            task,
+            new Promise<BrowserSearchResult[]>((_, reject) => {
+                timer = setTimeout(() => {
+                    if (pageRef.current) pageRef.current.close().catch(() => null)
+                    reject(
+                        new Error(`[Browser] ${source} 搜索超时（>${timeoutMs}ms）`)
+                    )
+                }, timeoutMs)
             })
+        ])
 
-            return items
-        })
-
-        console.log(
-            `[Browser] 百度搜索"${query.slice(0, 40)}"→ ${results.length} 条结果`
-        )
-        return results.map((r) => ({ ...r, source: 'baidu' }))
+        return timed
     } catch (e) {
-        console.warn('[Browser] 百度搜索失败:', (e as Error).message)
+        console.warn(`[Browser] ${source} 搜索失败:`, (e as Error).message)
         return []
     } finally {
-        await page.close().catch(() => null)
+        if (timer) clearTimeout(timer)
+        if (pageRef.current) await pageRef.current.close().catch(() => null)
     }
 }
-// ─── 双引擎入口（现仅使用百度）──────────────────────────────────────────────
+
+// ─── 各引擎搜索 ───────────────────────────────────────────────────────────────
+
+export async function searchBaidu(
+    query: string,
+    maxResults = DEFAULT_MAX_RESULTS_PER_ENGINE,
+    proxyServer?: string,
+    timeoutMs = DEFAULT_TIMEOUT_MS
+): Promise<BrowserSearchResult[]> {
+    const url = `https://www.baidu.com/s?wd=${encodeURIComponent(query)}&rn=${maxResults}&ie=utf-8`
+    return collectBySelectors(
+        query,
+        'baidu',
+        url,
+        {
+            root: '#content_left .result, #content_left .c-container',
+            title: 'h3 a, .t a',
+            snippet:
+                '.c-abstract, .c-span9, .c-color-text, [class*="abstract"], [class*="content"]',
+            blockTitleIncludes: ['百度安全验证', '访问异常']
+        },
+        maxResults,
+        proxyServer,
+        timeoutMs
+    )
+}
+
+export async function searchBing(
+    query: string,
+    maxResults = DEFAULT_MAX_RESULTS_PER_ENGINE,
+    proxyServer?: string,
+    timeoutMs = DEFAULT_TIMEOUT_MS
+): Promise<BrowserSearchResult[]> {
+    const url = `https://www.bing.com/search?q=${encodeURIComponent(query)}&count=${maxResults}&setlang=zh-Hans`
+    return collectBySelectors(
+        query,
+        'bing',
+        url,
+        {
+            root: '#b_results .b_algo',
+            title: 'h2 a',
+            snippet: '.b_caption p, .b_snippet, .b_lineclamp2',
+            blockTitleIncludes: ['unusual traffic', '验证', 'captcha']
+        },
+        maxResults,
+        proxyServer,
+        timeoutMs
+    )
+}
+
+export async function searchGoogle(
+    query: string,
+    maxResults = DEFAULT_MAX_RESULTS_PER_ENGINE,
+    proxyServer?: string,
+    timeoutMs = DEFAULT_TIMEOUT_MS
+): Promise<BrowserSearchResult[]> {
+    const url = `https://www.google.com/search?q=${encodeURIComponent(query)}&num=${maxResults}&hl=zh-CN`
+    return collectBySelectors(
+        query,
+        'google',
+        url,
+        {
+            root: '#search .g, #search div[data-ved]',
+            title: 'h3 a, a h3',
+            snippet: '.VwiC3b, .aCOpRe, [data-sncf], .st',
+            blockTitleIncludes: ['unusual traffic', '验证', 'captcha']
+        },
+        maxResults,
+        proxyServer,
+        timeoutMs
+    )
+}
+
+type EngineRunner = (
+    query: string,
+    maxResults: number,
+    proxyServer?: string,
+    timeoutMs?: number
+) => Promise<BrowserSearchResult[]>
+
+export async function runMultiEngineSearch(
+    query: string,
+    config: SearchEngineConfig,
+    runners: Record<SearchEngine, EngineRunner>
+): Promise<BrowserSearchResult[]> {
+    const settled = await Promise.allSettled(
+        config.engines.map(async (engine) => {
+            const data = await runners[engine](
+                query,
+                config.maxResultsPerEngine,
+                config.proxyServer,
+                config.timeoutMs
+            )
+            return { engine, data }
+        })
+    )
+
+    const merged: BrowserSearchResult[] = []
+    let successEngines = 0
+
+    for (const item of settled) {
+        if (item.status === 'fulfilled') {
+            if (item.value.data.length > 0) successEngines++
+            merged.push(...item.value.data)
+            continue
+        }
+        console.warn(`[Browser] 引擎失败（降级继续）:`, item.reason)
+    }
+
+    if (successEngines === 0) {
+        throw new Error(
+            '所有搜索引擎均未返回结果。可能原因：网络受限、搜索引擎风控或验证码拦截。'
+        )
+    }
+
+    return dedupeResults(merged)
+}
 
 /**
- * 搜索入口 — 当前仅使用百度，保留函数名以兼容调用方
+ * 搜索入口：支持多引擎并行聚合，任一引擎成功即可继续。
  */
 export async function searchBothEngines(
     query: string
 ): Promise<BrowserSearchResult[]> {
-    return searchBaidu(query)
+    const config = getSearchEngineConfig()
+    const runners: Record<SearchEngine, EngineRunner> = {
+        baidu: searchBaidu,
+        bing: searchBing,
+        google: searchGoogle
+    }
+    return runMultiEngineSearch(query, config, runners)
 }
 
 // ─── 爱企查搜索 ───────────────────────────────────────────────────────────────
@@ -182,18 +406,17 @@ export async function scrapeAiqicha(
     creditCode: string,
     companyName?: string
 ): Promise<BrowserSearchResult[]> {
-    const ctx = await getBrowser()
+    const cfg = getSearchEngineConfig()
+    const ctx = await getBrowser(cfg.proxyServer)
     const page = await ctx.newPage()
 
     try {
-        // 优先用信用代码精确匹配
         const q = encodeURIComponent(creditCode)
         const url = `https://aiqicha.baidu.com/s?q=${q}`
 
         await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 20_000 })
         await randomDelay(1000, 2200)
 
-        // 等待结果加载
         await page
             .waitForSelector(
                 '.result-item, .search-result-item, .company-item',
@@ -211,7 +434,6 @@ export async function scrapeAiqicha(
                     snippet: string
                 }> = []
 
-                // 爱企查各版本结果卡片类名（随时可能更新）
                 const cards = document.querySelectorAll(
                     '.result-item, .search-result-item, .company-item, [class*="result"]'
                 )
@@ -228,7 +450,6 @@ export async function scrapeAiqicha(
                     const cardName = nameEl.innerText?.trim() ?? ''
                     if (!cardName) return
 
-                    // 只保留名称或信用代码匹配的卡片
                     const cardText = (card as HTMLElement).innerText ?? ''
                     const nameMatch = name
                         ? cardText.includes(name.slice(0, 4))
@@ -240,7 +461,6 @@ export async function scrapeAiqicha(
                         anchor?.href ??
                         `https://aiqicha.baidu.com/s?q=${encodeURIComponent(code)}`
 
-                    // 收集所有文本作为摘要（法人、注册资本、状态、地址等）
                     const snippetText = cardText
                         .replace(/\n+/g, ' ')
                         .replace(/\s{2,}/g, ' ')
@@ -275,6 +495,7 @@ export async function closeBrowser(): Promise<void> {
     if (context) {
         await context.close().catch(() => null)
         context = null
+        contextProxyServer = ''
         console.log('[Browser] Chromium 已关闭')
     }
 }

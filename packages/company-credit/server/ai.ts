@@ -22,27 +22,30 @@ function hasValidApiKey(): boolean {
 }
 
 /**
- * 强制超时包装器：SDK 层的 timeout 在 DashScope 兼容端点上可能失效
- * （连接快速建立但响应体永久挂起），改用 AbortController 强制中断
+ * 强制超时包装器：SDK 层 timeout 在兼容端点上可能失效。
+ * 这里通过 Promise.race + AbortController 做硬超时，确保不会无限挂起。
  */
-async function withTimeout<T>(
+export async function withTimeout<T>(
     fn: (signal: AbortSignal) => Promise<T>,
     timeoutMs: number,
     label: string
 ): Promise<T> {
     const controller = new AbortController()
-    const timer = setTimeout(() => {
-        controller.abort()
-        console.error(`[AI] ${label} 超时（>${timeoutMs / 1000}s），已中止请求`)
-    }, timeoutMs)
-    try {
-        const result = await fn(controller.signal)
-        clearTimeout(timer)
-        return result
-    } catch (err) {
-        clearTimeout(timer)
-        throw err
-    }
+    let timer: NodeJS.Timeout | null = null
+    const timeoutPromise = new Promise<T>((_, reject) => {
+        timer = setTimeout(() => {
+            controller.abort()
+            const err = new Error(
+                `[AI] ${label} 超时（>${timeoutMs / 1000}s），已中止请求`
+            )
+            ;(err as Error & { code?: string }).code = 'AI_TIMEOUT'
+            reject(err)
+        }, timeoutMs)
+    })
+
+    return Promise.race([fn(controller.signal), timeoutPromise]).finally(() => {
+        if (timer) clearTimeout(timer)
+    })
 }
 
 /**
