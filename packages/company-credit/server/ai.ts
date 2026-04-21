@@ -1,6 +1,11 @@
 import 'dotenv/config'
 import OpenAI from 'openai'
-import type { CompanyBasicInfo, RiskEvent, CoopAssessment, RiskLevel } from './types.js'
+import type {
+    CompanyBasicInfo,
+    RiskEvent,
+    CoopAssessment,
+    RiskLevel
+} from './types.js'
 import type { SearchResult } from './searcher.js'
 
 let _client: OpenAI | null = null
@@ -62,7 +67,8 @@ function extractJson(raw: string): string {
     // 最后尝试找第一个 { ... } 块
     const braceIdx = trimmed.indexOf('{')
     const lastBrace = trimmed.lastIndexOf('}')
-    if (braceIdx !== -1 && lastBrace > braceIdx) return trimmed.slice(braceIdx, lastBrace + 1)
+    if (braceIdx !== -1 && lastBrace > braceIdx)
+        return trimmed.slice(braceIdx, lastBrace + 1)
     return trimmed
 }
 
@@ -81,7 +87,11 @@ function buildContext(results: SearchResult[], maxLen = 40000): string {
         const entries = items
             .slice(0, 15)
             .map((r, i) => {
-                const urlLine = r.url ? `来源URL: ${r.url}` : (r.source ? `来源: ${r.source}` : '来源: 未知')
+                const urlLine = r.url
+                    ? `来源URL: ${r.url}`
+                    : r.source
+                      ? `来源: ${r.source}`
+                      : '来源: 未知'
                 return `  [${i + 1}] ${r.title}\n  ${urlLine}\n  ${r.snippet}`
             })
             .join('\n\n')
@@ -138,16 +148,24 @@ ${context}`
 
     try {
         const resp = await withTimeout(
-            (signal) => getClient().chat.completions.create(
-                { model: 'qwen-plus', messages: [{ role: 'user', content: prompt }], temperature: 0, response_format: { type: 'json_object' } },
-                { signal }
-            ),
+            (signal) =>
+                getClient().chat.completions.create(
+                    {
+                        model: 'qwen-plus',
+                        messages: [{ role: 'user', content: prompt }],
+                        temperature: 0,
+                        response_format: { type: 'json_object' }
+                    },
+                    { signal }
+                ),
             60_000,
             'extractCompanyInfo'
         )
         const raw = resp.choices[0]?.message?.content ?? '{}'
         const finishReason = resp.choices[0]?.finish_reason
-        console.log(`[AI] extractCompanyInfo: finish_reason=${finishReason}, raw_len=${raw.length}`)
+        console.log(
+            `[AI] extractCompanyInfo: finish_reason=${finishReason}, raw_len=${raw.length}`
+        )
         const parsed = JSON.parse(extractJson(raw)) as Partial<CompanyBasicInfo>
         return {
             name: parsed.name || companyName || '未知企业',
@@ -163,7 +181,7 @@ ${context}`
             email: (parsed as any).email ?? undefined,
             website: (parsed as any).website ?? undefined,
             shareholders: (parsed as any).shareholders ?? undefined,
-            branches: (parsed as any).branches ?? undefined,
+            branches: (parsed as any).branches ?? undefined
         }
     } catch (err) {
         console.error('[AI] 提取公司信息失败:', err)
@@ -189,11 +207,12 @@ export async function extractEvents(
    - 正面：中标公告、荣誉认定（高新/专精特新/资质认证/评级）、融资/上市、重大合同签署、扩产/新建项目、获奖
    - 中性：工商变更（法人/地址/名称/注册资本）、年报公示、资质到期/续期、招聘动态、产品发布
 3. 事件类型：negative=负面；positive=正面；neutral=中性
-4. 日期：能从标题/摘要/URL中推断年月日就填，只能确定年份则填 YYYY，无法推断填 null
-5. 每条搜索结果尽量挖掘出一个事件，不要跳过任何有意义的条目
-6. 同一类事件若有多条来源，每条单独记录（不合并），保留不同来源的细节
-7. 注意区分该企业与同名/相近名称企业，不确定时可在 detail 中注明"存疑"
-8. 不限制事件数量，有多少提取多少
+4. 严格验证负面事件（negative）！不能仅因零星负面字眼（如"查询"、"防骗"）直接定性。如果搜索片段不足以证实企业存在负面事实，必须判定为 neutral（中性）并在 detail 中注明"无确凿风险信息"。
+5. 日期：能从标题/摘要/URL中推断年月日就填，只能确定年份则填 YYYY，无法推断填 null
+6. 每条搜索结果尽量挖掘出一个事件，不要跳过任何有意义的条目
+7. 同一类事件若有多条来源，每条单独记录（不合并），保留不同来源的细节
+8. 注意区分该企业与同名/相近名称企业，不确定时可在 detail 中注明"存疑"
+9. 不限制事件数量，有多少提取多少
 
 以以下 JSON 格式返回（无事件则 events 为空数组）：
 {
@@ -213,16 +232,24 @@ ${context}`
 
     try {
         const resp = await withTimeout(
-            (signal) => getClient().chat.completions.create(
-                { model: 'qwen-plus', messages: [{ role: 'user', content: prompt }], temperature: 0.1, response_format: { type: 'json_object' } },
-                { signal }
-            ),
+            (signal) =>
+                getClient().chat.completions.create(
+                    {
+                        model: 'qwen-plus',
+                        messages: [{ role: 'user', content: prompt }],
+                        temperature: 0.1,
+                        response_format: { type: 'json_object' }
+                    },
+                    { signal }
+                ),
             90_000,
             'extractEvents'
         )
         const raw = resp.choices[0]?.message?.content ?? '{}'
         const finishReason = resp.choices[0]?.finish_reason
-        console.log(`[AI] extractEvents: finish_reason=${finishReason}, raw_len=${raw.length}`)
+        console.log(
+            `[AI] extractEvents: finish_reason=${finishReason}, raw_len=${raw.length}`
+        )
         const parsed = JSON.parse(extractJson(raw)) as { events?: RiskEvent[] }
         const events = parsed.events ?? (Array.isArray(parsed) ? parsed : [])
         return Array.isArray(events) ? events : []
@@ -244,16 +271,23 @@ export async function generateAssessment(
         summary: '信息不足，无法完成评估，建议人工核实。',
         riskPoints: [],
         highlights: [],
-        suggestion: '建议通过官方渠道（国家企业信用信息公示系统）进一步核实企业信息后再决策。'
+        suggestion:
+            '建议通过官方渠道（国家企业信用信息公示系统）进一步核实企业信息后再决策。'
     }
 
     if (!hasValidApiKey()) return fallback
 
     // 每类事件最多保留 20 条，避免 prompt 超过 token 限制
     const MAX_EVENTS_PER_TYPE = 20
-    const negativeEvents = events.filter((e) => e.type === 'negative').slice(0, MAX_EVENTS_PER_TYPE)
-    const positiveEvents = events.filter((e) => e.type === 'positive').slice(0, MAX_EVENTS_PER_TYPE)
-    const neutralEvents = events.filter((e) => e.type === 'neutral').slice(0, MAX_EVENTS_PER_TYPE)
+    const negativeEvents = events
+        .filter((e) => e.type === 'negative')
+        .slice(0, MAX_EVENTS_PER_TYPE)
+    const positiveEvents = events
+        .filter((e) => e.type === 'positive')
+        .slice(0, MAX_EVENTS_PER_TYPE)
+    const neutralEvents = events
+        .filter((e) => e.type === 'neutral')
+        .slice(0, MAX_EVENTS_PER_TYPE)
 
     const prompt = `你是一位资深企业尽职调查专家，请根据以下企业信息和事件记录，生成详细的合作风险评估报告。
 只返回严格的 JSON，不要任何说明或 markdown。
@@ -285,27 +319,42 @@ ${JSON.stringify(neutralEvents, null, 2)}
 
     try {
         const resp = await withTimeout(
-            (signal) => getClient().chat.completions.create(
-                { model: 'qwen-plus', messages: [{ role: 'user', content: prompt }], temperature: 0.1, response_format: { type: 'json_object' } },
-                { signal }
-            ),
+            (signal) =>
+                getClient().chat.completions.create(
+                    {
+                        model: 'qwen-plus',
+                        messages: [{ role: 'user', content: prompt }],
+                        temperature: 0.1,
+                        response_format: { type: 'json_object' }
+                    },
+                    { signal }
+                ),
             90_000,
             'generateAssessment'
         )
         const raw = resp.choices[0]?.message?.content ?? '{}'
         const finishReason = resp.choices[0]?.finish_reason
-        console.log(`[AI] generateAssessment: finish_reason=${finishReason}, raw_len=${raw.length}`)
+        console.log(
+            `[AI] generateAssessment: finish_reason=${finishReason}, raw_len=${raw.length}`
+        )
         const parsed = JSON.parse(extractJson(raw)) as Partial<CoopAssessment>
         return {
             riskLevel: (parsed.riskLevel as RiskLevel) ?? 'unknown',
-            riskScore: typeof parsed.riskScore === 'number' ? parsed.riskScore : 50,
+            riskScore:
+                typeof parsed.riskScore === 'number' ? parsed.riskScore : 50,
             recommended: parsed.recommended ?? false,
             summary: parsed.summary ?? fallback.summary,
-            riskPoints: Array.isArray(parsed.riskPoints) ? parsed.riskPoints : [],
-            highlights: Array.isArray(parsed.highlights) ? parsed.highlights : [],
+            riskPoints: Array.isArray(parsed.riskPoints)
+                ? parsed.riskPoints
+                : [],
+            highlights: Array.isArray(parsed.highlights)
+                ? parsed.highlights
+                : [],
             suggestion: parsed.suggestion ?? fallback.suggestion,
             industryAnalysis: (parsed as any).industryAnalysis ?? undefined,
-            complianceNotes: Array.isArray((parsed as any).complianceNotes) ? (parsed as any).complianceNotes : [],
+            complianceNotes: Array.isArray((parsed as any).complianceNotes)
+                ? (parsed as any).complianceNotes
+                : []
         }
     } catch (err) {
         console.error('[AI] 生成评估失败:', err)

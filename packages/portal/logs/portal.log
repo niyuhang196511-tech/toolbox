@@ -250,3 +250,48 @@
 [INFO] 2026-04-17T01:15:28.899Z [Registry] loaded default tools from E:\workspace\fee-schedule\tools.default.json
 [INFO] 2026-04-17T01:15:33.965Z [Registry] loaded default tools from E:\workspace\fee-schedule\tools.default.json
 [INFO] 2026-04-17T01:15:45.400Z [Registry] loaded default tools from E:\workspace\fee-schedule\tools.default.json
+[INFO] 2026-04-21T02:12:12.415Z [Registry] loaded default tools from E:\workspace\toolbox\tools.default.json
+[INFO] 2026-04-21T02:12:12.420Z [Proxy] 医保耗材目录检索 → /tool/fee-schedule → http://localhost:3001
+[INFO] 2026-04-21T02:12:12.420Z [Proxy] 企业信用智能查询 → /tool/company-credit → http://localhost:3002
+[INFO] 2026-04-21T02:12:12.435Z 
+🧰 工具箱门户已启动
+[INFO] 2026-04-21T02:12:12.435Z 📡 本机访问: http://localhost:3000
+[INFO] 2026-04-21T02:12:12.436Z 🌐 局域网:   http://172.26.32.1:3000
+[INFO] 2026-04-21T02:12:12.436Z 
+已注册工具: 4 个
+
+[INFO] 2026-04-21T02:12:23.085Z [Registry] loaded default tools from E:\workspace\toolbox\tools.default.json
+[INFO] 2026-04-21T02:14:36.804Z [Registry] loaded default tools from E:\workspace\toolbox\tools.default.json
+[INFO] 2026-04-21T02:14:42.727Z [Registry] loaded default tools from E:\workspace\toolbox\tools.default.json
+[INFO] 2026-04-21T02:14:47.949Z [Registry] loaded default tools from E:\workspace\toolbox\tools.default.json
+[INFO] 2026-04-21T02:14:47.962Z [Registry] loaded default tools from E:\workspace\toolbox\tools.default.json
+[INFO] 2026-04-21T02:15:59.727Z [Registry] loaded default tools from E:\workspace\toolbox\tools.default.json
+[INFO] 2026-04-21T02:15:59.741Z [Registry] loaded default tools from E:\workspace\toolbox\tools.default.json
+[INFO] 2026-04-21T02:17:02.253Z [Registry] loaded default tools from E:\workspace\toolbox\tools.default.json
+[INFO] 2026-04-21T02:17:05.876Z [Registry] loaded default tools from E:\workspace\toolbox\tools.default.json
+[INFO] 2026-04-21T02:21:22.658Z [Registry] loaded default tools from E:\workspace\toolbox\tools.default.json
+[INFO] 2026-04-21T02:21:24.346Z [Registry] loaded default tools from E:\workspace\toolbox\tools.default.json
+[INFO] 2026-04-21T02:21:33.348Z [Registry] loaded default tools from E:\workspace\toolbox\tools.default.json
+[INFO] 2026-04-21T02:21:36.447Z [Registry] loaded default tools from E:\workspace\toolbox\tools.default.json
+[INFO] 2026-04-21T02:21:45.510Z [Registry] loaded default tools from E:\workspace\toolbox\tools.default.json
+[INFO] 2026-04-21T02:31:18.010Z [Registry] loaded default tools from E:\workspace\toolbox\tools.default.json
+[INFO] 2026-04-21T02:31:18.014Z [Proxy] 医保耗材目录检索 → /tool/fee-schedule → http://localhost:3001
+[INFO] 2026-04-21T02:31:18.014Z [Proxy] 企业信用智能查询 → /tool/company-credit → http://localhost:3002
+[INFO] 2026-04-21T02:31:18.031Z 
+🧰 工具箱门户已启动
+[INFO] 2026-04-21T02:31:18.031Z 📡 本机访问: http://localhost:3000
+[INFO] 2026-04-21T02:31:18.031Z 🌐 局域网:   http://172.26.32.1:3000
+[INFO] 2026-04-21T02:31:18.032Z 
+已注册工具: 4 个
+
+[INFO] 2026-04-21T02:32:02.384Z [Registry] loaded default tools from E:\workspace\toolbox\tools.default.json
+[INFO] 2026-04-21T02:32:05.105Z [Registry] loaded default tools from E:\workspace\toolbox\tools.default.json
+[INFO] 2026-04-21T02:32:07.028Z [Registry] loaded default tools from E:\workspace\toolbox\tools.default.json
+[INFO] 2026-04-21T02:32:12.266Z [Registry] loaded default tools from E:\workspace\toolbox\tools.default.json
+[INFO] 2026-04-21T02:32:13.979Z [Registry] loaded default tools from E:\workspace\toolbox\tools.default.json
+[INFO] 2026-04-21T02:32:31.816Z [Registry] loaded default tools from E:\workspace\toolbox\tools.default.json
+[INFO] 2026-04-21T02:32:37.257Z [Registry] loaded default tools from E:\workspace\toolbox\tools.default.json
+[INFO] 2026-04-21T02:32:42.836Z [Registry] loaded default tools from E:\workspace\toolbox\tools.default.json
+[INFO] 2026-04-21T02:32:48.072Z [Registry] loaded default tools from E:\workspace\toolbox\tools.default.json
+[INFO] 2026-04-21T02:33:35.598Z [Registry] loaded default tools from E:\workspace\toolbox\tools.default.json
+[INFO] 2026-04-21T02:37:55.045Z [Registry] loaded default tools from E:\workspace\toolbox\tools.default.json

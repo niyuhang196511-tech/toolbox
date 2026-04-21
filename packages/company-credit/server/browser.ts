@@ -57,8 +57,9 @@ export function getSearchEngineConfig(
         ? enginesRaw
               .split(',')
               .map((s) => s.trim())
-              .filter((s): s is SearchEngine =>
-                  s === 'baidu' || s === 'bing' || s === 'google'
+              .filter(
+                  (s): s is SearchEngine =>
+                      s === 'baidu' || s === 'bing' || s === 'google'
               )
         : []
 
@@ -115,9 +116,10 @@ async function getBrowser(proxyServer?: string): Promise<BrowserContext> {
     ]
 
     // 显式禁用代理，避免被持久化 profile 或系统代理污染。
-    if (!proxy) {
-        launchArgs.push('--no-proxy-server', '--proxy-server=direct://', '--proxy-bypass-list=*')
-    }
+    // 注释掉该段逻辑，使无头浏览器可以继承系统的代理设置（如科学上网环境），以正常访问 Google。
+    // if (!proxy) {
+    //     launchArgs.push('--no-proxy-server', '--proxy-server=direct://', '--proxy-bypass-list=*')
+    // }
 
     context = await chromium.launchPersistentContext(PROFILE_DIR, {
         headless: true,
@@ -192,18 +194,32 @@ async function collectBySelectors(
             pageRef.current = await ctx.newPage()
             const page = pageRef.current
 
-            await page.goto(targetUrl, { waitUntil: 'domcontentloaded', timeout: 20_000 })
+            await page.goto(targetUrl, {
+                waitUntil: 'domcontentloaded',
+                timeout: 20_000
+            })
             await randomDelay(700, 1500)
 
             const title = await page.title()
-            const blockedKeywords =
-                selectors.blockTitleIncludes ?? ['验证码', '安全验证', 'unusual traffic']
-            if (blockedKeywords.some((k) => title.toLowerCase().includes(k.toLowerCase()))) {
-                console.warn(`[Browser] ${source} 返回风控/验证页面，跳过当前查询`)
+            const blockedKeywords = selectors.blockTitleIncludes ?? [
+                '验证码',
+                '安全验证',
+                'unusual traffic'
+            ]
+            if (
+                blockedKeywords.some((k) =>
+                    title.toLowerCase().includes(k.toLowerCase())
+                )
+            ) {
+                console.warn(
+                    `[Browser] ${source} 返回风控/验证页面，跳过当前查询`
+                )
                 return [] as BrowserSearchResult[]
             }
 
-            await page.waitForSelector(selectors.root, { timeout: 8_000 }).catch(() => null)
+            await page
+                .waitForSelector(selectors.root, { timeout: 8_000 })
+                .catch(() => null)
 
             const results = await page.evaluate(
                 ({ selectors, maxResults }) => {
@@ -213,17 +229,33 @@ async function collectBySelectors(
                         snippet: string
                     }> = []
 
-                    const roots = Array.from(document.querySelectorAll(selectors.root))
+                    const roots = Array.from(
+                        document.querySelectorAll(selectors.root)
+                    )
                     for (const el of roots) {
                         if (items.length >= maxResults) break
 
-                        const anchor = el.querySelector<HTMLAnchorElement>(selectors.title)
-                        const titleText = anchor?.innerText?.trim() ?? ''
+                        const titleEl = el.querySelector<HTMLElement>(
+                            selectors.title
+                        )
+                        // 兼容 a 标签在内或在外的情况：尝试取本身是 a 或者是其祖先的 a 标签
+                        const anchor =
+                            titleEl?.tagName === 'A'
+                                ? (titleEl as HTMLAnchorElement)
+                                : titleEl?.closest('a')
+                        const titleText = titleEl?.innerText?.trim() ?? ''
                         const href = anchor?.href?.trim() ?? ''
-                        if (!titleText || !href || href.startsWith('javascript')) continue
+                        if (
+                            !titleText ||
+                            !href ||
+                            href.startsWith('javascript')
+                        )
+                            continue
 
                         const snippetText =
-                            el.querySelector<HTMLElement>(selectors.snippet)?.innerText?.trim() ?? ''
+                            el
+                                .querySelector<HTMLElement>(selectors.snippet)
+                                ?.innerText?.trim() ?? ''
                         items.push({
                             title: titleText,
                             url: href,
@@ -246,9 +278,12 @@ async function collectBySelectors(
             task,
             new Promise<BrowserSearchResult[]>((_, reject) => {
                 timer = setTimeout(() => {
-                    if (pageRef.current) pageRef.current.close().catch(() => null)
+                    if (pageRef.current)
+                        pageRef.current.close().catch(() => null)
                     reject(
-                        new Error(`[Browser] ${source} 搜索超时（>${timeoutMs}ms）`)
+                        new Error(
+                            `[Browser] ${source} 搜索超时（>${timeoutMs}ms）`
+                        )
                     )
                 }, timeoutMs)
             })
