@@ -18,8 +18,7 @@ import {
     buildIdentifyQuery,
     buildDeepQueries,
     runSearch,
-    runSingleSearch,
-    runAiqichaSearch
+    runSingleSearch
 } from './searcher.js'
 import { extractCompanyInfo, extractEvents, generateAssessment } from './ai.js'
 import { generateHtmlReport } from './report.js'
@@ -102,12 +101,11 @@ async function searchPhase(
         `正在验证企业名称"${companyName}"与信用代码 ${creditCode} 是否匹配…`
     )
 
-    const [identifyResp, aiqichaResults] = await Promise.all([
-        runSingleSearch(buildIdentifyQuery(creditCode, companyName)),
-        runAiqichaSearch(creditCode, companyName)
+    const [identifyResp] = await Promise.all([
+        runSingleSearch(buildIdentifyQuery(creditCode, companyName))
     ])
 
-    const identifyResults = [...identifyResp.results, ...aiqichaResults]
+    const identifyResults = [...identifyResp.results]
     const verifiedInfo = await extractCompanyInfo(
         creditCode,
         companyName,
@@ -118,9 +116,14 @@ async function searchPhase(
 
     progress(`验证完成，开始多引擎深度搜索（15个维度）…`)
 
-    const deepQueries = buildDeepQueries(creditCode, nameForQuery)
+    const deepQueries = buildDeepQueries(
+        creditCode,
+        nameForQuery,
+        verifiedInfo.legalPerson,
+        verifiedInfo.shareholders
+    )
     progress(
-        `正在搜索：工商、处罚、司法、异常、资质、舆情、招投标、股权、税务、产品、官网、知产、许可、年报、招聘…`
+        `正在搜索：工商、处罚、司法、异常、资质、舆情、招投标、股权、税务、产品、官网、知产、许可、年报、招聘，以及法人与主要股东关联信用…`
     )
     const deepResp = await runSearch(deepQueries)
 

@@ -6,7 +6,7 @@ test('runMultiEngineSearch should degrade to available engine when others fail',
     const results = await runMultiEngineSearch(
         '示例企业',
         {
-            engines: ['baidu', 'bing', 'google'],
+            engines: ['baidu', 'duckduckgo', 'bing', 'google'],
             timeoutMs: 500,
             maxResultsPerEngine: 8
         },
@@ -19,6 +19,9 @@ test('runMultiEngineSearch should degrade to available engine when others fail',
                     source: 'baidu'
                 }
             ],
+            duckduckgo: async () => {
+                throw new Error('duckduckgo blocked')
+            },
             bing: async () => {
                 throw new Error('bing blocked')
             },
@@ -38,13 +41,16 @@ test('runMultiEngineSearch should throw when all engines fail', async () => {
         runMultiEngineSearch(
             '示例企业',
             {
-                engines: ['baidu', 'bing', 'google'],
+                engines: ['baidu', 'duckduckgo', 'bing', 'google'],
                 timeoutMs: 300,
                 maxResultsPerEngine: 8
             },
             {
                 baidu: async () => {
                     throw new Error('baidu blocked')
+                },
+                duckduckgo: async () => {
+                    throw new Error('duckduckgo blocked')
                 },
                 bing: async () => {
                     throw new Error('bing blocked')

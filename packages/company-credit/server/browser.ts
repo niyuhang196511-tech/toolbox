@@ -93,7 +93,7 @@ export interface BrowserSearchResult {
     source?: string
 }
 
-export type SearchEngine = 'baidu' | 'bing' | 'google'
+export type SearchEngine = 'baidu' | 'duckduckgo' | 'bing' | 'google'
 
 interface SearchEngineConfig {
     engines: SearchEngine[]
@@ -102,7 +102,7 @@ interface SearchEngineConfig {
     proxyServer?: string
 }
 
-const DEFAULT_ENGINES: SearchEngine[] = ['baidu', 'bing', 'google']
+const DEFAULT_ENGINES: SearchEngine[] = ['baidu', 'duckduckgo']
 const DEFAULT_TIMEOUT_MS = 12_000
 const DEFAULT_MAX_RESULTS_PER_ENGINE = 8
 type BrowserPage = Awaited<ReturnType<BrowserContext['newPage']>>
@@ -131,7 +131,10 @@ export function getSearchEngineConfig(
               .map((s) => s.trim())
               .filter(
                   (s): s is SearchEngine =>
-                      s === 'baidu' || s === 'bing' || s === 'google'
+                      s === 'baidu' ||
+                      s === 'duckduckgo' ||
+                      s === 'bing' ||
+                      s === 'google'
               )
         : []
 
@@ -181,7 +184,10 @@ async function getBrowser(proxyServer?: string): Promise<BrowserContext> {
     // 开启详细的诊断记录
     console.log('[System] 搜索诊断模式已开启，将自动保存风控快照数据。')
     process.env.SEARCH_DIAGNOSTICS = 'true'
-    process.env.SEARCH_DIAGNOSTICS_DIR = path.join(__dirname, '../data/diagnostics')
+    process.env.SEARCH_DIAGNOSTICS_DIR = path.join(
+        __dirname,
+        '../data/diagnostics'
+    )
 
     const launchArgs = [
         '--disable-blink-features=AutomationControlled',
@@ -196,11 +202,14 @@ async function getBrowser(proxyServer?: string): Promise<BrowserContext> {
     // 显式禁用代理，避免被持久化 profile 或系统代理污染。
     // 注释掉该段逻辑，使无头浏览器可以继承系统的代理设置（如科学上网环境），以正常访问 Google。
 
-    // 如果没有明确通过环境变量传入，尝试读取本地常用的代理设置
-    const effectiveProxy = proxy || process.env.HTTPS_PROXY || process.env.HTTP_PROXY || 'http://127.0.0.1:7890'; // 7890 是常见代理端口
+    // 如果没有明确通过环境变量传入，尝试读取系统的 HTTP/HTTPS 代理环境配置，不再硬编码默认代理
+    const effectiveProxy =
+        proxy || process.env.HTTPS_PROXY || process.env.HTTP_PROXY || undefined
+
+    const headless = process.env.BROWSER_HEADLESS !== 'false'
 
     context = await chromium.launchPersistentContext(PROFILE_DIR, {
-        headless: true,
+        headless,
         args: launchArgs,
         proxy: effectiveProxy ? { server: effectiveProxy } : undefined,
         userAgent: UA,
@@ -208,16 +217,107 @@ async function getBrowser(proxyServer?: string): Promise<BrowserContext> {
         locale: 'zh-CN',
         timezoneId: 'Asia/Shanghai',
         extraHTTPHeaders: {
-            'Accept-Language': 'zh-CN,zh;q=0.9,en;q=0.8'
+            'Accept-Language': 'zh-CN,zh;q=0.9,en;q=0.8',
+            'sec-ch-ua':
+                '"Chromium";v="124", "Google Chrome";v="124", "Not-A.Brand";v="99"',
+            'sec-ch-ua-mobile': '?0',
+            'sec-ch-ua-platform': '"Windows"',
+            'sec-fetch-dest': 'document',
+            'sec-fetch-mode': 'navigate',
+            'sec-fetch-site': 'none',
+            'sec-fetch-user': '?1',
+            'upgrade-insecure-requests': '1'
         }
     })
     contextProxyServer = proxy
 
     await context.addInitScript(() => {
-        Object.defineProperty(navigator, 'webdriver', { get: () => undefined })
-        Object.defineProperty(navigator, 'plugins', {
-            get: () => [1, 2, 3, 4, 5]
+        // 1. webdriver override to false
+        Object.defineProperty(navigator, 'webdriver', { get: () => false })
+
+        // 2. languages override
+        Object.defineProperty(navigator, 'languages', {
+            get: () => ['zh-CN', 'zh', 'en-US', 'en']
         })
+
+        // 3. chrome override
+        ;(window as any).chrome = {
+            runtime: {},
+            loadTimes: function () {},
+            csi: function () {},
+            app: {}
+        }
+
+        // 4. plugins override
+        Object.defineProperty(navigator, 'plugins', {
+            get: () => [
+                {
+                    description: 'Portable Document Format',
+                    filename: 'internal-pdf-viewer',
+                    name: 'Chromium PDF Viewer'
+                },
+                {
+                    description: 'Portable Document Format',
+                    filename: 'internal-pdf-viewer',
+                    name: 'Chromium PDF Plugin'
+                }
+            ]
+        })
+
+        // 5. mimeTypes override (to make it consistent with plugins)
+        const mockMimeTypes = [
+            {
+                type: 'application/pdf',
+                description: 'Portable Document Format',
+                suffixes: 'pdf',
+                enabledPlugin: null
+            }
+        ]
+        Object.defineProperty(navigator, 'mimeTypes', {
+            get: () => mockMimeTypes
+        })
+
+        // 6. hardware memory and concurrency overrides
+        Object.defineProperty(navigator, 'deviceMemory', { get: () => 8 })
+        Object.defineProperty(navigator, 'hardwareConcurrency', {
+            get: () => 8
+        })
+
+        // 7. WebGL Vendor & Renderer spoofing to avoid SwiftShader CPU renderer leak
+        const spoofWebGL = (proto: any) => {
+            const getParameter = proto.getParameter
+            proto.getParameter = function (parameter: number) {
+                // UNMASKED_VENDOR_WEBGL
+                if (parameter === 37445) {
+                    return 'Intel Open Source Technology Center'
+                }
+                // UNMASKED_RENDERER_WEBGL
+                if (parameter === 37446) {
+                    return 'Mesa DRI Intel(R) UHD Graphics 620 (Kabylake GT2)'
+                }
+                return getParameter.call(this, parameter)
+            }
+        }
+        if (typeof WebGLRenderingContext !== 'undefined') {
+            spoofWebGL(WebGLRenderingContext.prototype)
+        }
+        if (typeof WebGL2RenderingContext !== 'undefined') {
+            spoofWebGL(WebGL2RenderingContext.prototype)
+        }
+
+        // 8. permissions override
+        const originalQuery =
+            typeof Symbol !== 'undefined'
+                ? (Permissions.prototype.query as any)
+                : null
+        if (originalQuery) {
+            Permissions.prototype.query = (parameters) =>
+                parameters.name === 'notifications'
+                    ? Promise.resolve({
+                          state: Notification.permission
+                      } as PermissionStatus)
+                    : originalQuery.call(Permissions.prototype, parameters)
+        }
     })
 
     console.log('[Browser] Chromium 启动成功（持久化上下文）')
@@ -249,6 +349,82 @@ function dedupeResults(results: BrowserSearchResult[]): BrowserSearchResult[] {
     return merged
 }
 
+/** 模拟真实人机交互行为：鼠标滑动、上下滚动阅读 */
+async function emulateHumanInteraction(page: BrowserPage): Promise<void> {
+    try {
+        const viewport = page.viewportSize() || { width: 1366, height: 768 }
+
+        // 1. 模拟鼠标多次滑动轨迹
+        const moves = 2 + Math.floor(Math.random() * 3)
+        let currentX = Math.floor(Math.random() * 100) + 100
+        let currentY = Math.floor(Math.random() * 100) + 100
+
+        for (let i = 0; i < moves; i++) {
+            const targetX =
+                Math.floor(Math.random() * (viewport.width - 200)) + 100
+            const targetY =
+                Math.floor(Math.random() * (viewport.height - 200)) + 100
+
+            // 步进平滑滑动
+            const steps = 10 + Math.floor(Math.random() * 15)
+            for (let step = 0; step < steps; step++) {
+                const ratio = step / steps
+                const curX = Math.round(
+                    currentX +
+                        (targetX - currentX) * ratio +
+                        Math.sin(ratio * Math.PI) * 20
+                )
+                const curY = Math.round(
+                    currentY +
+                        (targetY - currentY) * ratio +
+                        Math.cos(ratio * Math.PI) * 20
+                )
+                await page.mouse.move(curX, curY).catch(() => null)
+                await new Promise((r) => setTimeout(r, 10 + Math.random() * 15))
+            }
+            currentX = targetX
+            currentY = targetY
+            await new Promise((r) => setTimeout(r, 100 + Math.random() * 300))
+        }
+
+        // 2. 模拟页面上下浏览式滚动
+        const scrollTimes = 1 + Math.floor(Math.random() * 2)
+        for (let i = 0; i < scrollTimes; i++) {
+            const distance = 120 + Math.floor(Math.random() * 180)
+            const steps = 10
+            // 向下滚
+            for (let step = 0; step < steps; step++) {
+                await page
+                    .evaluate((d) => window.scrollBy(0, d), distance / steps)
+                    .catch(() => null)
+                await new Promise((r) => setTimeout(r, 20 + Math.random() * 20))
+            }
+            await new Promise((r) => setTimeout(r, 200 + Math.random() * 300))
+
+            // 偶尔微弱向上回滚（假装阅读回头看）
+            if (Math.random() > 0.4) {
+                const backDist = -Math.floor(distance * 0.3)
+                for (let step = 0; step < steps; step++) {
+                    await page
+                        .evaluate(
+                            (d) => window.scrollBy(0, d),
+                            backDist / steps
+                        )
+                        .catch(() => null)
+                    await new Promise((r) =>
+                        setTimeout(r, 20 + Math.random() * 20)
+                    )
+                }
+                await new Promise((r) =>
+                    setTimeout(r, 100 + Math.random() * 200)
+                )
+            }
+        }
+    } catch {
+        // 允许失败，防风控策略为非阻塞式
+    }
+}
+
 async function collectBySelectors(
     query: string,
     source: SearchEngine,
@@ -276,7 +452,8 @@ async function collectBySelectors(
                 waitUntil: 'domcontentloaded',
                 timeout: 20_000
             })
-            await randomDelay(700, 1500)
+            await emulateHumanInteraction(page)
+            await randomDelay(400, 1000)
 
             const title = await page.title()
             const blockedKeywords = selectors.blockTitleIncludes ?? [
@@ -356,9 +533,23 @@ async function collectBySelectors(
                     const title = document.title ?? ''
                     const hasCaptcha =
                         !!document.querySelector(
-                            'input[name*="captcha"], input[id*="captcha"], #captcha, iframe[src*="captcha"], [class*="captcha"], [id*="captcha"]'
+                            [
+                                'input[name*="captcha"]',
+                                'input[id*="captcha"]',
+                                '#captcha',
+                                'iframe[src*="captcha"]',
+                                '[class*="captcha"]',
+                                '[id*="captcha"]',
+                                '[class*="challenge"]',
+                                '[id*="challenge"]'
+                            ].join(',')
                         ) ||
                         /验证码|安全验证|请完成验证|人机验证|行为验证|unusual traffic|verify you are human/i.test(
+                            txt
+                        )
+
+                    const duckduckgoCaptcha =
+                        /Unfortunately, bots use DuckDuckGo too|complete the following challenge|Select all squares containing a duck|Images not loading/i.test(
                             txt
                         )
                     const hasAccessDenied =
@@ -385,6 +576,7 @@ async function collectBySelectors(
                         title,
                         textHead: txt.slice(0, 500),
                         hasCaptcha,
+                        duckduckgoCaptcha,
                         hasAccessDenied,
                         hasConsent,
                         bingNoResults,
@@ -392,7 +584,7 @@ async function collectBySelectors(
                     }
                 })
 
-                if (probe.hasCaptcha) {
+                if (probe.hasCaptcha || probe.duckduckgoCaptcha) {
                     throw new BlockedSearchError(
                         source,
                         'captcha',
@@ -542,6 +734,36 @@ export async function searchGoogle(
     )
 }
 
+export async function searchDuckDuckGo(
+    query: string,
+    maxResults = DEFAULT_MAX_RESULTS_PER_ENGINE,
+    proxyServer?: string,
+    timeoutMs = DEFAULT_TIMEOUT_MS
+): Promise<BrowserSearchResult[]> {
+    const url = `https://html.duckduckgo.com/?q=${encodeURIComponent(query)}`
+    return collectBySelectors(
+        query,
+        'duckduckgo',
+        url,
+        {
+            root: '.links_main, .result',
+            title: '.result__title a',
+            snippet: '.result__snippet',
+            blockTitleIncludes: [
+                'block',
+                'captcha',
+                'robot',
+                'human',
+                'forbidden',
+                'access denied'
+            ]
+        },
+        maxResults,
+        proxyServer,
+        timeoutMs
+    )
+}
+
 type EngineRunner = (
     query: string,
     maxResults: number,
@@ -596,103 +818,11 @@ export async function searchBothEngines(
     const config = getSearchEngineConfig()
     const runners: Record<SearchEngine, EngineRunner> = {
         baidu: searchBaidu,
+        duckduckgo: searchDuckDuckGo,
         bing: searchBing,
         google: searchGoogle
     }
     return runMultiEngineSearch(query, config, runners)
-}
-
-// ─── 爱企查搜索 ───────────────────────────────────────────────────────────────
-
-/**
- * 在 aiqicha.baidu.com 按信用代码/公司名搜索，提取搜索结果卡片中的注册信息
- * 返回格式化的文本片段（不需要登录即可看到基础卡片信息）
- */
-export async function scrapeAiqicha(
-    creditCode: string,
-    companyName?: string
-): Promise<BrowserSearchResult[]> {
-    const cfg = getSearchEngineConfig()
-    const ctx = await getBrowser(cfg.proxyServer)
-    const page = await ctx.newPage()
-
-    try {
-        const q = encodeURIComponent(creditCode)
-        const url = `https://aiqicha.baidu.com/s?q=${q}`
-
-        await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 20_000 })
-        await randomDelay(1000, 2200)
-
-        await page
-            .waitForSelector(
-                '.result-item, .search-result-item, .company-item',
-                {
-                    timeout: 8_000
-                }
-            )
-            .catch(() => null)
-
-        const results = await page.evaluate(
-            ({ code, name }: { code: string; name?: string }) => {
-                const items: Array<{
-                    title: string
-                    url: string
-                    snippet: string
-                }> = []
-
-                const cards = document.querySelectorAll(
-                    '.result-item, .search-result-item, .company-item, [class*="result"]'
-                )
-
-                cards.forEach((card) => {
-                    const nameEl = card.querySelector<HTMLElement>(
-                        '.company-name, .name, h3, [class*="name"]'
-                    )
-                    const anchor = card.querySelector<HTMLAnchorElement>(
-                        'a[href*="/company"]'
-                    )
-                    if (!nameEl) return
-
-                    const cardName = nameEl.innerText?.trim() ?? ''
-                    if (!cardName) return
-
-                    const cardText = (card as HTMLElement).innerText ?? ''
-                    const nameMatch = name
-                        ? cardText.includes(name.slice(0, 4))
-                        : true
-                    const codeMatch = cardText.includes(code)
-                    if (!nameMatch && !codeMatch) return
-
-                    const href =
-                        anchor?.href ??
-                        `https://aiqicha.baidu.com/s?q=${encodeURIComponent(code)}`
-
-                    const snippetText = cardText
-                        .replace(/\n+/g, ' ')
-                        .replace(/\s{2,}/g, ' ')
-                        .trim()
-                        .slice(0, 500)
-
-                    items.push({
-                        title: cardName,
-                        url: href,
-                        snippet: snippetText
-                    })
-                })
-
-                return items
-            },
-            { code: creditCode, name: companyName }
-        )
-
-        console.log(`[Browser] 爱企查"${creditCode}"→ ${results.length} 条结果`)
-        return results.map((r) => ({ ...r, source: 'aiqicha' }))
-    } catch (e) {
-        console.warn('[Browser] 爱企查搜索失败:', (e as Error).message)
-        return []
-    } finally {
-        await page.close().catch(() => null)
-    }
 }
 
 // ─── 清理 ─────────────────────────────────────────────────────────────────────

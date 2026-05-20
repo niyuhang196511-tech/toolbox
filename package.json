@@ -11,6 +11,7 @@
         "ingest": "pnpm --filter @toolbox/fee-schedule ingest"
     },
     "devDependencies": {
+        "@types/node": "^20.19.39",
         "concurrently": "^9.2.1",
         "cross-env": "^10.1.0"
     }
