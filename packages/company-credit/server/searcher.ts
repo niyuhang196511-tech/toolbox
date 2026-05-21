@@ -9,11 +9,109 @@ export interface SearchResult {
     snippet: string
     category?: string
     source?: string
+    score?: number
 }
 
 export interface SearchResponse {
     results: SearchResult[]
     provider: SearchProvider
+}
+
+function normalizeUrl(url: string): string {
+    try {
+        const parsed = new URL(url)
+        parsed.hash = ''
+        parsed.searchParams.sort()
+        return parsed.toString().replace(/\/$/, '')
+    } catch {
+        return url.trim()
+    }
+}
+
+function normalizeText(text: string): string {
+    return text.replace(/\s+/g, ' ').trim().toLowerCase()
+}
+
+function isLikelyJunkResult(r: SearchResult): boolean {
+    if (!r.url || !r.title) return true
+    const title = normalizeText(r.title)
+    const snippet = normalizeText(r.snippet)
+    if (title.length < 3) return true
+    const junkMarkers = ['验证码', '访问受限', 'robot check', '人机验证']
+    return junkMarkers.some((marker) => title.includes(marker) || snippet.includes(marker))
+}
+
+function dedupeAndTrimResults(results: SearchResult[]): SearchResult[] {
+    const seen = new Set<string>()
+    const perCategoryCount = new Map<string, number>()
+    const output: SearchResult[] = []
+    const MAX_PER_CATEGORY = 12
+
+    for (const r of results) {
+        if (isLikelyJunkResult(r)) continue
+        const key = `${normalizeUrl(r.url)}|${normalizeText(r.title)}`
+        if (seen.has(key)) continue
+
+        const category = r.category ?? 'unknown'
+        const used = perCategoryCount.get(category) ?? 0
+        if (used >= MAX_PER_CATEGORY) continue
+
+        seen.add(key)
+        perCategoryCount.set(category, used + 1)
+        output.push(r)
+    }
+
+    return output
+}
+
+function domainFromUrl(url: string): string {
+    try {
+        return new URL(url).hostname.toLowerCase()
+    } catch {
+        return ''
+    }
+}
+
+function sourceTrustScore(url: string): number {
+    const domain = domainFromUrl(url)
+    if (!domain) return 0
+    if (
+        domain.endsWith('.gov.cn') ||
+        domain === 'court.gov.cn' ||
+        domain.endsWith('zxgk.court.gov.cn')
+    )
+        return 1
+    if (
+        domain.includes('qcc.com') ||
+        domain.includes('tianyancha.com') ||
+        domain.includes('aiqicha.baidu.com')
+    )
+        return 0.7
+    if (
+        domain.includes('sina.com.cn') ||
+        domain.includes('163.com') ||
+        domain.includes('qq.com') ||
+        domain.includes('sohu.com')
+    )
+        return 0.5
+    return 0.35
+}
+
+function entityMatchScore(r: SearchResult, q: QueryItem): number {
+    const haystack = normalizeText(`${r.title} ${r.snippet}`)
+    const quotedTerms = [...q.query.matchAll(/"([^"]+)"/g)].map((m) =>
+        normalizeText(m[1])
+    )
+    if (!quotedTerms.length) return 0.4
+    const matched = quotedTerms.filter((t) => t && haystack.includes(t)).length
+    return matched / quotedTerms.length
+}
+
+function scoreResult(r: SearchResult, q: QueryItem): number {
+    const trust = sourceTrustScore(r.url)
+    const match = entityMatchScore(r, q)
+    const contentLen = Math.min(1, normalizeText(r.snippet).length / 120)
+    return Number((trust * 0.5 + match * 0.4 + contentLen * 0.1).toFixed(4))
 }
 
 /** 构建第一阶段查询：公司名称 + 信用代码 交叉验证 */
@@ -196,8 +294,25 @@ export async function runSearch(
 ): Promise<SearchResponse> {
     const allResults: SearchResult[] = []
     let totalSuccess = 0
+    const maxQueries = Number.parseInt(process.env.SEARCH_MAX_QUERIES ?? '', 10)
+    const queryBudget =
+        Number.isFinite(maxQueries) && maxQueries > 0
+            ? Math.min(maxQueries, queries.length)
+            : queries.length
+    const timeoutMs = Number.parseInt(
+        process.env.SEARCH_MAX_WALL_TIME_MS ?? '',
+        10
+    )
+    const wallTimeMs = Number.isFinite(timeoutMs) && timeoutMs > 0 ? timeoutMs : 0
+    const startAt = Date.now()
 
-    for (let i = 0; i < queries.length; i++) {
+    for (let i = 0; i < queryBudget; i++) {
+        if (wallTimeMs > 0 && Date.now() - startAt > wallTimeMs) {
+            console.warn(
+                `[Searcher] 达到总耗时预算 ${wallTimeMs}ms，提前结束后续查询（已执行 ${i}/${queryBudget}）`
+            )
+            break
+        }
         const { query, siteQuery, category } = queries[i]
 
         // 在连续的检索维度之间引入随机延时，降低请求频率以避免触发反爬虫风控
@@ -239,7 +354,17 @@ export async function runSearch(
                 url: r.url,
                 snippet: r.snippet,
                 source: r.source,
-                category
+                category,
+                score: scoreResult(
+                    {
+                        title: r.title,
+                        url: r.url,
+                        snippet: r.snippet,
+                        source: r.source,
+                        category
+                    },
+                    queries[i]
+                )
             }))
             allResults.push(...tagged)
             if (raw.length > 0) totalSuccess++
@@ -259,10 +384,13 @@ export async function runSearch(
         )
     }
 
-    console.log(
-        `[Searcher] 搜索完成，共 ${allResults.length} 条（${totalSuccess}/${queries.length} 维度成功）`
+    const dedupedResults = dedupeAndTrimResults(allResults).sort(
+        (a, b) => (b.score ?? 0) - (a.score ?? 0)
     )
-    return { results: allResults, provider: 'browser' }
+    console.log(
+        `[Searcher] 搜索完成，原始 ${allResults.length} 条，清洗后 ${dedupedResults.length} 条（${totalSuccess}/${queries.length} 维度成功）`
+    )
+    return { results: dedupedResults, provider: 'browser' }
 }
 
 /** 单条 query 搜索（用于第一阶段识别） */
