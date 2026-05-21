@@ -148,3 +148,61 @@ test('buildDeepQueries should dynamically append legal representative and shareh
     assert.ok(!shQuery.some((q: any) => q.siteQuery?.includes('"张三"'))) // deduplicated
 })
 
+
+test('runSearch should dedupe duplicated links and drop junk verification pages', async () => {
+    const queries: QueryItem[] = [{ category: '测试分类', query: 'q' }]
+    const resp = await runSearch(queries, async () => [
+        { title: '正常结果', url: 'https://example.com/a?b=1', snippet: 'ok', source: 'baidu' },
+        { title: '正常结果', url: 'https://example.com/a?b=1#top', snippet: 'ok2', source: 'bing' },
+        { title: '访问受限 - 验证码', url: 'https://example.com/captcha', snippet: '请完成人机验证', source: 'baidu' }
+    ])
+
+    assert.equal(resp.results.length, 1)
+    assert.equal(resp.results[0].url, 'https://example.com/a?b=1')
+})
+
+test('runSearch should score and sort results by quality', async () => {
+    const queries: QueryItem[] = [
+        { category: '工商信息', query: '"测试公司" "91310115301521782T" 工商' }
+    ]
+    const resp = await runSearch(queries, async () => [
+        {
+            title: '普通站点结果',
+            url: 'https://example.com/x',
+            snippet: '测试公司 91310115301521782T',
+            source: 'baidu'
+        },
+        {
+            title: '政府站点结果',
+            url: 'https://foo.gov.cn/x',
+            snippet: '测试公司 91310115301521782T 工商信息',
+            source: 'baidu'
+        }
+    ])
+
+    assert.equal(resp.results.length, 2)
+    assert.equal(resp.results[0].url, 'https://foo.gov.cn/x')
+    assert.ok((resp.results[0].score ?? 0) >= (resp.results[1].score ?? 0))
+})
+
+test('runSearch should honor query budget from env SEARCH_MAX_QUERIES', async () => {
+    const oldBudget = process.env.SEARCH_MAX_QUERIES
+    process.env.SEARCH_MAX_QUERIES = '1'
+    try {
+        let calls = 0
+        const queries: QueryItem[] = [
+            { category: '工商信息', query: '"a"' },
+            { category: '行政处罚', query: '"b"' }
+        ]
+        await runSearch(queries, async () => {
+            calls++
+            return [
+                { title: 'ok', url: `https://example.com/${calls}`, snippet: 'ok' }
+            ]
+        })
+        assert.equal(calls, 1)
+    } finally {
+        if (oldBudget === undefined) delete process.env.SEARCH_MAX_QUERIES
+        else process.env.SEARCH_MAX_QUERIES = oldBudget
+    }
+})
