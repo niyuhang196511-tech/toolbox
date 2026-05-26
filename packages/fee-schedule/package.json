@@ -9,7 +9,9 @@
         "dev:backend": "node --watch --import tsx/esm server/index.ts",
         "build": "vite build",
         "start": "node --import tsx/esm server/index.ts",
-        "ingest": "node --import tsx/esm scripts/ingest.ts"
+        "ingest": "node --import tsx/esm scripts/ingest.ts",
+        "test": "node --import tsx/esm --test \"tests/**/*.test.ts\"",
+        "test:middleware": "node --experimental-strip-types --test \"tests/middleware.*.test.ts\" \"tests/integration.request-id.test.ts\""
     },
     "dependencies": {
         "@napi-rs/canvas": "^0.1.97",
