@@ -8,7 +8,12 @@
         "dev": "concurrently -k -n \"portal,fee-schedule,company-credit\" -c \"cyan,yellow,green\" \"pnpm --filter @toolbox/portal dev\" \"pnpm --filter @toolbox/fee-schedule dev\" \"pnpm --filter @toolbox/company-credit dev\"",
         "build": "pnpm --filter @toolbox/fee-schedule build && pnpm --filter @toolbox/company-credit build && pnpm --filter @toolbox/portal build",
         "start": "cross-env NODE_ENV=production concurrently -k -n \"portal,fee-schedule,company-credit\" -c \"cyan,yellow,green\" \"pnpm --filter @toolbox/portal start\" \"pnpm --filter @toolbox/fee-schedule start\" \"pnpm --filter @toolbox/company-credit start\"",
-        "ingest": "pnpm --filter @toolbox/fee-schedule ingest"
+        "ingest": "pnpm --filter @toolbox/fee-schedule ingest",
+        "dev:all": "concurrently -k -n \"portal,fee-schedule,company-credit\" -c \"cyan,yellow,green\" \"pnpm --filter @toolbox/portal dev\" \"pnpm --filter @toolbox/fee-schedule dev\" \"pnpm --filter @toolbox/company-credit dev\"",
+        "dev:portal": "pnpm --filter @toolbox/portal dev",
+        "dev:fee": "pnpm --filter @toolbox/fee-schedule dev",
+        "dev:credit": "pnpm --filter @toolbox/company-credit dev",
+        "test:observability": "pnpm --filter @toolbox/portal test:middleware && pnpm --filter @toolbox/fee-schedule test:middleware && pnpm --filter @toolbox/company-credit test:middleware"
     },
     "devDependencies": {
         "@types/node": "^20.19.39",

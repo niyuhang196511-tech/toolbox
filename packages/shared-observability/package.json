@@ -1,0 +1,11 @@
+{
+  "name": "@toolbox/shared-observability",
+  "version": "1.0.0",
+  "type": "module",
+  "private": true,
+  "exports": {
+    "./logger": "./src/logger.ts",
+    "./request-id": "./src/request-id.ts",
+    "./error-handler": "./src/error-handler.ts"
+  }
+}

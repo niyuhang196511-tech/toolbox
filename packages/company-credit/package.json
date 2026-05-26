@@ -9,7 +9,8 @@
         "dev:backend": "node --watch --watch-path=server --watch-path=.env --import tsx/esm server/index.ts",
         "build": "vite build",
         "start": "node --import tsx/esm server/index.ts",
-        "test": "node --import tsx/esm --test \"tests/**/*.test.ts\""
+        "test": "node --import tsx/esm --test \"tests/**/*.test.ts\"",
+        "test:middleware": "node --experimental-strip-types --test \"tests/middleware.*.test.ts\" \"tests/integration.request-id.test.ts\""
     },
     "dependencies": {
         "dotenv": "^16.4.5",

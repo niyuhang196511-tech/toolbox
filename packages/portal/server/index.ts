@@ -20,6 +20,8 @@ import {
     info as logInfo,
     warn as logWarn
 } from './logger.js'
+import { requestIdMiddleware } from './middleware.request-id.js'
+import { createErrorHandler } from './middleware.error-handler.js'
 process.on('unhandledRejection', (reason) =>
     logError('[Portal] 未处理 Promise:', reason as any)
 )
@@ -33,6 +35,7 @@ const PORT = Number(process.env.PORT ?? 3000)
 const isDev = process.env.NODE_ENV !== 'production'
 
 app.use(express.json({ limit: '50mb' }))
+app.use(requestIdMiddleware)
 
 // Serve Vite build output
 const staticDir = fs.existsSync(path.join(__dirname, '../dist'))
@@ -172,6 +175,8 @@ app.get('*', (_req, res, next) => {
     }
 })
 
+app.use(createErrorHandler({ error: logError }))
+
 /* ════════════════════════════════════════
    Bootstrap
 ════════════════════════════════════════ */
@@ -207,6 +212,6 @@ ensureDb()
         })
     })
     .catch((err) => {
-        console.error('[Portal] 启动失败:', err)
+        logError('[Portal] 启动失败', { error: (err as Error).message })
         process.exit(1)
     })

@@ -24,11 +24,10 @@ import { extractCompanyInfo, extractEvents, generateAssessment } from './ai.js'
 import { generateHtmlReport } from './report.js'
 import { closeBrowser } from './browser.js'
 import { getSearchEngineConfig } from './browser.js'
+import { createLogger } from './logger.js'
+import { requestIdMiddleware } from './middleware.request-id.js'
+import { createErrorHandler } from './middleware.error-handler.js'
 
-process.on('unhandledRejection', (r) =>
-    console.error('[Server] 未处理 Promise 拒绝:', r)
-)
-process.on('uncaughtException', (e) => console.error('[Server] 未捕获异常:', e))
 
 // 进程退出时关闭 Playwright 浏览器实例
 async function shutdown() {
@@ -38,11 +37,21 @@ async function shutdown() {
 process.on('SIGINT', shutdown)
 process.on('SIGTERM', shutdown)
 
+const logger = createLogger('company-credit')
+
+process.on('unhandledRejection', (r) =>
+    logger.error('[Server] 未处理 Promise 拒绝', { reason: String(r) })
+)
+process.on('uncaughtException', (e) =>
+    logger.error('[Server] 未捕获异常', { message: e instanceof Error ? e.message : String(e) })
+)
+
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const app = express()
 const PORT = Number(process.env.PORT ?? 3002)
 
 app.use(express.json({ limit: '10mb' }))
+app.use(requestIdMiddleware)
 
 function parsePositiveInt(value: string | undefined, fallback: number): number {
     const num = Number.parseInt(value ?? '', 10)
@@ -93,7 +102,7 @@ async function searchPhase(
     onProgress?: (msg: string) => void
 ) {
     const progress = (msg: string) => {
-        console.log(`[Fetch] ${msg}`)
+        logger.debug('[Fetch] progress', { message: msg })
         onProgress?.(msg)
     }
 
@@ -145,7 +154,7 @@ async function analyzePhase(
     onProgress?: (msg: string) => void
 ) {
     const progress = (msg: string) => {
-        console.log(`[Fetch] ${msg}`)
+        logger.debug('[Fetch] progress', { message: msg })
         onProgress?.(msg)
     }
 
@@ -268,7 +277,7 @@ app.get('/api/company/:code/search', async (req, res) => {
         sendEvent({ type: 'search_done', results, companyInfo })
         if (!res.writableEnded) res.end()
     } catch (err) {
-        console.error('/api/company/search 错误:', err)
+        logger.error('/api/company/search 错误', { error: (err as Error).message, requestId: res.locals.requestId })
         if (useSSE) {
             res.write(
                 `data: ${JSON.stringify({ type: 'error', message: (err as Error).message })}\n\n`
@@ -321,12 +330,10 @@ app.post('/api/company/:code/analyze', async (req, res) => {
         }
 
         // 添加路由级别日志
-        console.log(`[DEBUG] 访问路由: POST /api/company/${code}/analyze`)
+        logger.debug('访问路由: POST /api/company/:code/analyze', { code, requestId: res.locals.requestId })
 
         if (JSON.stringify(results).length > 5000000) {
-            console.warn(
-                `[DEBUG] 警告: 接收到的数据体可能过大 (${JSON.stringify(results).length} bytes)`
-            )
+            logger.warn('接收到的数据体可能过大', { bytes: JSON.stringify(results).length, requestId: res.locals.requestId })
         }
 
         if (!useSSE) {
@@ -389,21 +396,19 @@ app.post('/api/company/:code/analyze', async (req, res) => {
             clearInterval(heartbeat)
             clearTimeout(flowTimeout)
             // 先把结果发给前端，再保存 DB——避免 DB 写磁盘耗时阻塞 done 事件
-            console.log(
-                `[Server] 发送 done 事件 (writableEnded=${res.writableEnded})`
-            )
+            logger.debug('发送 done 事件', { writableEnded: res.writableEnded, requestId: res.locals.requestId })
             sendEvent({ type: 'done', report, fromCache: false })
             if (!res.writableEnded) res.end()
-            console.log('[Server] 响应已关闭')
+            logger.debug('响应已关闭', { requestId: res.locals.requestId })
             // DB 保存在响应已结束后异步进行，错误只记录不影响前端
             try {
                 const database = await ensureDb()
                 const existing = getReportByCode(database, code)
                 if (existing) updateReport(database, report)
                 else saveReport(database, report)
-                console.log('[Server] DB 保存成功')
+                logger.info('DB 保存成功', { requestId: res.locals.requestId })
             } catch (dbErr) {
-                console.error('[Server] DB 保存失败（不影响前端）:', dbErr)
+                logger.error('DB 保存失败（不影响前端）', { requestId: res.locals.requestId, error: (dbErr as Error).message })
             }
         } catch (innerErr) {
             clearInterval(heartbeat)
@@ -411,7 +416,7 @@ app.post('/api/company/:code/analyze', async (req, res) => {
             throw innerErr
         }
     } catch (err) {
-        console.error('/api/company/analyze 错误:', err)
+        logger.error('/api/company/analyze 错误', { requestId: res.locals.requestId, error: (err as Error).message })
         if (req && (req as any).closed) return // Ignore if connection is already closed
         if (res.writableEnded) return // Ignore if response is already finished
         if (useSSE) {
@@ -425,7 +430,7 @@ app.post('/api/company/:code/analyze', async (req, res) => {
                 )
                 res.end()
             } catch (writeErr) {
-                console.warn('Failed to write error to SSE stream:', writeErr)
+                logger.warn('Failed to write error to SSE stream', { requestId: res.locals.requestId, error: (writeErr as Error).message })
             }
         } else {
             if (!res.headersSent) {
@@ -570,11 +575,11 @@ app.get('/api/company/:code', async (req, res) => {
             try {
                 saveReport(database, report)
             } catch (dbErr) {
-                console.error('[Server] DB 保存失败（不影响前端）:', dbErr)
+                logger.error('DB 保存失败（不影响前端）', { requestId: res.locals.requestId, error: (dbErr as Error).message })
             }
         }
     } catch (err) {
-        console.error('/api/company 错误:', err)
+        logger.error('/api/company 错误', { requestId: res.locals.requestId, error: (err as Error).message })
         if (useSSE) {
             if (!res.writableEnded) {
                 try {
@@ -673,7 +678,7 @@ app.post('/api/company/:code/refresh', async (req, res) => {
             }
         }
     } catch (err) {
-        console.error('/api/company/refresh 错误:', err)
+        logger.error('/api/company/refresh 错误', { requestId: res.locals.requestId, error: (err as Error).message })
         if (useSSE) {
             if (!res.writableEnded) {
                 try {
@@ -770,6 +775,8 @@ app.get('*', (_req, res) => {
     }
 })
 
+app.use(createErrorHandler(logger))
+
 ensureDb()
     .then(() => {
         app.listen(PORT, '0.0.0.0', () => {
@@ -778,22 +785,22 @@ ensureDb()
                     .flat()
                     .find((i) => i?.family === 'IPv4' && !i.internal)
                     ?.address ?? '0.0.0.0'
-            // console.log('\n🏢 企业信用智能查询工具已启动')
-            // console.log(`📡 本机访问: http://localhost:${PORT}`)
-            // console.log(`🌐 局域网:   http://${lanIp}:${PORT}`)
             const cfg = getSearchEngineConfig()
-            console.log(
-                `[Server] Search config: engines=${cfg.engines.join(',')} timeoutMs=${cfg.timeoutMs} maxResultsPerEngine=${cfg.maxResultsPerEngine} proxy=${cfg.proxyServer ? 'enabled' : 'disabled'}`
-            )
-            console.log(
-                `[Server] Flow timeout: ${getFlowTimeoutMs()}ms (env COMPANY_CREDIT_FLOW_TIMEOUT_MS)`
-            )
-            console.log(
-                `[Server] Local: http://localhost:${PORT}  LAN: http://${lanIp}:${PORT}`
-            )
+            logger.info('企业信用智能查询工具已启动', { port: PORT, lanIp })
+            logger.info('Search config', {
+                engines: cfg.engines,
+                timeoutMs: cfg.timeoutMs,
+                maxResultsPerEngine: cfg.maxResultsPerEngine,
+                proxyEnabled: Boolean(cfg.proxyServer)
+            })
+            logger.info('Flow timeout', { timeoutMs: getFlowTimeoutMs() })
+            logger.info('访问地址', {
+                local: `http://localhost:${PORT}`,
+                lan: `http://${lanIp}:${PORT}`
+            })
         })
     })
     .catch((err) => {
-        console.error('启动失败:', err)
+        logger.error('启动失败', { error: (err as Error).message })
         process.exit(1)
     })
